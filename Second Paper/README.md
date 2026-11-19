@@ -172,6 +172,12 @@ The produced solution is written in the `Hexo-Heptocube-Wall/output` folder.
 
 Since this method reuses the ILP encoding of the previous paper, the code for this appendix is found in `../First Paper/Hexominoes`.
 
+## (B) Hexomino area distribution of random orders
+
+The samples for the histogram in Figure 36 are found in `Hexomino-Fence/fixed-order/data/hex-random.csv`. They were produced by `Hexomino-Fence/fixed-order/hexomino-orders.jl`, which works identical to `Pentomino-Fence/Fixed-Order/pentomino-minmax.jl` from (3.2). 
+
+Our current method for finding orders with the smallest maximum area is the Simulated Annealing search implemented in `Hexomino-Fence/fixed-order/hexminmax.cpp`. It found a record order enclosing just $1438$ tiles (`Hexomino-Fence/fixed-order/data/1438.txt`), beating the $1448$ order shown in the current arXiv version of our paper found by an evolutionary algorithm.
+
 ## Authors
 
 **[Alexis Langlois-Rémillard](https://alexisl-r.github.io/) · [Mia N. Müßig](https://miamuessig.de/) ·

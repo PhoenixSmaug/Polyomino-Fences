@@ -1,0 +1,912 @@
+\documentclass[11pt,a4paper,dvipsnames]{article}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{array,booktabs,graphicx,caption,enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning,decorations.pathreplacing}
+\usepackage[colorlinks,allcolors=MidnightBlue]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\DeclareMathOperator{\area}{area}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\R}{\mathbb R}
+\newcommand{\vv}[2]{\binom{#1}{#2}}
+\newcommand{\Fo}{\Phi}
+\newcommand{\inn}{\mathrm{in}}
+\newcommand{\out}{\mathrm{out}}
+\newcommand{\step}[1]{\par\medskip\noindent\emph{#1}}
+\definecolor{pA}{HTML}{8DB4E2}\definecolor{pB}{HTML}{F6B26B}\definecolor{pC}{HTML}{93C47D}
+\definecolor{pD}{HTML}{E6A0C4}\definecolor{pE}{HTML}{B4A7D6}\definecolor{pF}{HTML}{FFD966}
+\definecolor{arcE}{HTML}{1F77B4}\definecolor{arcN}{HTML}{D62728}\definecolor{arcW}{HTML}{2CA02C}\definecolor{arcS}{HTML}{9467BD}
+\tikzset{region/.style={fill=gray!14,draw=gray!14,line width=.3pt},outline/.style={line width=.5pt,black!75},attach/.style={line width=1.5pt,red!80!black},
+ refvec/.style={-{Stealth[length=4.5pt]},line width=.9pt,blue!70!black},vec/.style={-{Stealth[length=5pt]},line width=.9pt},
+ walk/.style={-{Stealth[length=5pt]},line width=1.3pt,blue!70!black}}
+\newcommand{\cell}[4]{\fill[#3](#1,#2)rectangle++(1,1);\draw[black!40,thin](#1,#2)rectangle++(1,1);\node[font=\small]at(#1+.5,#2+.5){#4};}
+
+\title{Optimal $n$-omino fences for $7\le n\le22$}
+\author{Claude Opus 5.6}
+\date{December 23, 2026}
+
+\makeatletter\newcommand\tabinput[1]{\@@input #1.tex }\makeatother
+\begin{document}
+\maketitle
+\begin{abstract}
+\noindent The $n$-omino fence problem asks for the largest area that can be enclosed with one copy of every free $n$-omino.
+The optimum was known for $n\le 6$. We determine it for $7\le n\le22$; for $n=22$ the fence uses $43\,191\,857\,688$ pieces
+and encloses $15\,402\,465\,077\,619\,002\,540\,459$ cells.
+The upper bound rests on one observation: compared with a \emph{fixed} symmetric shape, the area bound becomes a sum with one term per piece.
+Only a handful of ways to use the pieces survive this test, and almost all of them are excluded by a single inequality each.
+Every decision is made in integer arithmetic; for $n\le15$ the whole computation takes about a minute.
+Matching fences are constructed and checked cell by cell for $n\le17$; for $18\le n\le22$ a local criterion proves that they exist.
+The theorems behind the upper bound and the complete result for $5\le n\le17$ are formally verified in Lean.
+\end{abstract}
+
+\section{Result}\label{sec:result}
+A \emph{cell} is a unit square of the grid, identified with an element of $\Z^2$. Two cells are \emph{4-adjacent} if they share an edge and \emph{8-adjacent} if they share an edge or a vertex.
+An \emph{$n$-omino} is a 4-connected set of $n$ cells; it is \emph{free} if we do not distinguish between images under translations, rotations and reflections.
+A \emph{fence} uses every free $n$-omino exactly once, without overlap, such that the union $\Fo$ of the pieces is 4-connected. The cells outside $\Fo$ are \emph{free cells}. Their finite 8-connected components are the \emph{regions} of the fence,
+and the \emph{area} of the fence is the number of cells of its largest region. These are the definitions of \cite{paper}.
+
+\begin{theorem}[computer-assisted]\label{thm:main}
+The largest areas of $n$-omino fences for $7\le n\le22$ are the values in the last column of Table~\ref{tab:values}.
+\end{theorem}
+
+\begin{table}[ht]\centering
+\small\setlength{\tabcolsep}{5pt}\begin{tabular}{rrrrr}\toprule
+$n$ & pieces & previous lower bound & previous upper bound & \textbf{optimum}\\\midrule
+\tabinput{tab-values}\bottomrule
+\end{tabular}
+\caption{Optimal areas and the best previous bounds from \cite{paper}: pruned dynamic programming and branch-and-bound for $n=7,8$, the greedy construction and the
+linearised perimeter bound for $9\le n\le15$.}\label{tab:values}
+\end{table}
+
+\begin{table}[ht]\centering
+\setlength{\tabcolsep}{4.6pt}\small
+\begin{tabular}{rrrrrrr}\toprule
+ & \multicolumn{2}{c}{optimum $-$ old lower bound} & \multicolumn{2}{c}{old upper bound $-$ optimum} & \multicolumn{2}{c}{old gap}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+$n$ & cells & \% & cells & \% & cells & \% \\\midrule
+\tabinput{tab-gaps}\bottomrule
+\end{tabular}
+\caption{How far the previous bounds were from the optimum. Percentages are relative to the old lower bound (columns 3 and 7) and to the optimum (column 5).
+The known heptomino fence was already optimal.}\label{tab:gaps}
+\end{table}
+
+\paragraph{Large $n$ is not harder.} One might expect the proof to become harder as the number of pieces grows. This is not the case: with many copies of each vector, an almost even distribution of the vectors over the directions is possible, so the bound stays within a few dozen cells of the optimum for all $7\le n\le22$.
+The work is dominated by generating the pieces. Section~\ref{sec:largen} explains this.
+
+\subsection*{The idea in four steps}
+Let $T$ be a target area; we want to show that no fence has area $T$ or more. For $n=6$ and $T=1598$ this was done in \cite{paper}: pieces are replaced by vectors, the area is bounded by a quadratic function of these vectors, a branch-and-bound search lists the choices of vectors that pass this bound,
+and a dynamic program excludes them one by one. We keep the vectors and the quadratic bound. New are a complete proof of the model for every $n$ (Step~1), a bound with one term per piece (Step~2), the enumeration that it makes possible (Step~3), and an exact formula for the area lost by whole vectors, with a short test based on it (Step~4).
+Table~\ref{tab:compare} compares the two proofs.
+
+\paragraph{Step 1: from pieces to vectors (Section~\ref{sec:model}).}
+Following \cite{paper}, a piece in the fence is described by the vector $v_i$ between the midpoints of the two edges that it shares with its neighbours, a correction $\Delta_i$, a rotation $D_i$ and a parity bit $B_i$. If $R$ is the largest region of an optimal fence and has more than $4n^2$ cells, then
+\[|R|=\area(v_1,v_2,\dots)+\sum_i\Delta_i,\qquad\sum_iv_i=0,\qquad\sum_iD_i=4,\qquad\sum_iB_i\text{ even}.\]
+These equations are due to \cite{paper}. We prove them for every $n$ in one combinatorial setting, which includes pieces with holes and pieces whose boundary touches itself (Lemma~\ref{lem:model}). We also prove that sorting the vectors by direction maximises the area (Lemma~\ref{lem:sort}), a fact that \cite{paper} uses without proof.
+After that, only two things matter: the multiset $M$ of the vectors, taken up to the eight symmetries of the grid, and the sum $\Delta=\sum_i\Delta_i$.
+
+\paragraph{Step 2: one score per piece (Sections~\ref{sec:polygon} and~\ref{sec:enum}).}
+By the Brunn--Minkowski inequality, a polygon with the vectors $M$ has at most the area of its average over the eight symmetries. This is the bound of \cite{paper},
+\[\area\le F(M)=\frac1{16}\sum_{v\in M}\sum_{w\in M}\varphi(v,w),\]
+with an explicit function $\varphi$. It is very sharp, but it has one term for each \emph{pair} of pieces, so the best choice for one piece depends on all others. There were two ways around this. For $n\le8$, each pair was maximised separately inside a branch-and-bound search; this is weak as long as many pieces are undecided.
+For $n\ge9$, $F$ was replaced by the area of a regular polygon with the same perimeter, and this function of one variable by a chord. That gives one term per piece, but it only sees the lengths of the vectors and not their directions. The bound for $n=15$ is still $0.47\,\%$ above the optimum, and a better chord does not help.
+
+We linearise $F$ itself. Let $L$ be a \emph{fixed} multiset of vectors, and let
+\[g(v)=\sum_{w\in L}\varphi(v,w),\qquad G=\sum_{v\in M}g(v),\qquad H=\sum_{w\in L}g(w).\]
+Minkowski's inequality for the two symmetric polygons that belong to $M$ and $L$, followed by a chord, gives (Lemma~\ref{lem:lin})
+\[F(M)\le\frac{G^2}{16H}\le\frac{(l+u)\,G-lu}{16H}\qquad\text{for }l\le G\le u.\]
+The right side has \emph{one term per piece}. The first inequality is an equality for $M=L$, and the second one loses at most $(u-l)^2/64H$. So almost nothing is lost if $L$ is close to the optimal multiset and the interval is short, while any other $L$ still gives a correct bound.
+With a multiplier $\mu$ for the condition $\sum D_i=4$, a piece used with vector $v$, correction $\Delta$ and rotation $D$ has the score
+\[s=\frac{l+u}{16H}\,g(v)+\Delta-\mu D .\]
+Compared with the perimeter bound, $g(v)$ takes the place of the Euclidean length of $v$. It is a length that is adapted to the best shape, which is a rounded octagon and not a circle.
+
+\paragraph{Step 3: a short list (Section~\ref{sec:enum}).}
+Let $U$ be the bound that results if every piece takes its best score. In a sum, every deviation from the best choice has a price, and the prices add up. A fence with area at least $T$ therefore satisfies (Lemma~\ref{lem:budget})
+\[\sum_i\bigl(\text{best score of piece }i-\text{score used}\bigr)\le U-T .\]
+This turns an optimisation over all pieces together into a budget: an option whose price exceeds $U-T$ is impossible for that piece, whatever the other pieces do. Few options remain, and pieces with the same remaining options are interchangeable, so only their number matters.
+The conditions on $\sum D_i$ and $\sum B_i$ are part of the enumeration and not a later test. The resulting list of multisets is provably complete. It has between $2$ and $22$ entries for $7\le n\le22$, and only $3$ for the $43\,191\,857\,688$ pieces of $n=22$. Figure~\ref{fig:funnel} shows the case $n=15$.
+
+\paragraph{Step 4: the loss of whole vectors (Section~\ref{sec:loss}).}
+The bound $F(M)$ belongs to a polygon that contains one eighth of each vector in each of the eight directions. Whole vectors can in general not be divided like this. In \cite{paper} the remaining multisets were excluded by a dynamic program over four chains of vectors, whose states have eight coordinates.
+We first compute the loss exactly (Lemma~\ref{lem:loss}): for every convex polygon $K$ with the vectors $M$,
+\[4\bigl(F(M)-\area(K)\bigr)=\text{a sum of squares with nonnegative weights}.\]
+The squares measure how far each of the four arcs of $K$ is from its even share of the vectors, slope by slope. One square involves all four arcs; we drop it, and also the condition that $K$ is closed. What still couples the arcs are linear equations: for each slope, the four deviations add up to zero. Lagrange multipliers $\lambda$ remove these equations, and the four arcs separate. The result is (Lemma~\ref{lem:dual})
+\[\area(K)\le F(M)-V(\lambda)\qquad\text{for every choice of }\lambda,\]
+where $V(\lambda)$ is the length of a shortest path for a \emph{single} arc, whose states have only two coordinates. Good multipliers are found numerically, but the proof only needs one exact evaluation of $V(\lambda)$ per multiset. If $V(\lambda)>F(M)+\Delta-T$, the multiset is excluded.
+This one inequality suffices for every multiset with $7\le n\le22$, except for two of the eleven multisets for $n=17$ and one of the three for $n=21$. These three are excluded by an exact search over all four arcs, which uses the same identity and the same multipliers to discard states.
+
+\begin{table}[ht]\centering
+\small\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{.15\textwidth}>{\raggedright\arraybackslash}p{.38\textwidth}>{\raggedright\arraybackslash}p{.39\textwidth}@{}}\toprule
+ & \cite{paper} & this paper\\\midrule
+bound for the area & $F(M)$, one term per pair of pieces; for $n\ge9$ a function of the perimeter & $F(M)$, linearised at a fixed multiset $L$: one term per piece\\
+choices of vectors & branch and bound, piece by piece; $\sum D_i$ and $\sum B_i$ are tested afterwards & all selections within the budget $U-T$, by types of pieces; $\sum D_i$ and $\sum B_i$ are included\\
+excluding a multiset & dynamic program over four chains, states with eight coordinates & shortest path for one arc, states with two coordinates; for three multisets a search over four arcs\\\midrule
+$n=6$,\newline $T=1598$ & $30$ million nodes, $7128$ sequences, then $8$ multisets; about $18$ hours, $130$\,GB & $8$ multisets, all excluded by the inequality of Step~4; less than $0.1$ seconds\\
+$n=15$ & upper bound $268\,987\,425\,758$ cells above the optimum & $F(M)+\Delta$ at most $23.625$ cells above the optimum; Step~4 closes this gap\\\bottomrule
+\end{tabular}
+\caption{The upper bound in \cite{paper} and here. The times were measured on different machines.}\label{tab:compare}
+\end{table}
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}[node distance=9mm,box/.style={draw,rounded corners=2pt,align=center,inner sep=5pt,minimum height=13mm,font=\small},lab/.style={font=\scriptsize,align=center}]
+\node[box,fill=blue!8](a){$3\,426\,576$\\pieces};
+\node[box,fill=blue!8,right=20mm of a](b){98 types\\of pieces};
+\node[box,fill=orange!15,right=20mm of b](c){3 multisets\\of vectors};
+\node[box,fill=green!15,right=20mm of c](d){0 multisets\\left};
+\draw[vec](a)--node[lab,above]{drop\\hopeless uses}(b);\draw[vec](b)--node[lab,above]{budget}(c);\draw[vec](c)--node[lab,above]{one inequality\\each}(d);
+\end{tikzpicture}
+\caption{The upper bound for $n=15$: is an area of $57\,696\,722\,580\,882$ possible? Pieces whose remaining options coincide form one type.}\label{fig:funnel}
+\end{figure}
+
+\paragraph{Lower bounds.} The matching fences are found by a heuristic search and then checked, so most of this part needs no theory. The exception is $n\ge18$, where the fences are too large to be written down cell by cell.
+There we use a new criterion (Theorem~\ref{thm:layout}): if neighbouring pieces satisfy a few local conditions, the arrangement is a fence, and its region has exactly $\area(K)+\sum_i\Delta_i$ cells.
+The corresponding lemma in \cite{paper} assumes that every piece is used with a longest possible vector (for corner pieces, a longest one between a horizontal and a vertical edge). Our criterion does not need this assumption, and it also guarantees that no part of the region is cut off.
+
+\section{From fences to vectors}\label{sec:model}
+The \emph{reference vectors} of \cite{paper} describe a fence by a polygon with one edge per piece. We recall them and prove the statement that we need, for pieces with arbitrary holes.
+
+\subsection{Boundary walks}\label{sec:walk}
+Let $X\subset\Z^2$ be a set of cells. We direct every edge between a cell of $X$ and a cell outside $X$ such that $X$ lies on its \emph{left}. Such a \emph{boundary edge} arrives at a vertex $w$, with a cell $\ell\in X$ on its left and a cell $p\notin X$ on its right.
+Let $q$ and $r$ be the cells ahead on the right and ahead on the left (Figure~\ref{fig:turns}). The \emph{next} boundary edge starts at $w$ and is chosen by the rule
+\begin{equation}\label{eq:rule}
+\begin{array}{ll}
+q\in X: & \text{turn right, around }p;\\
+q\notin X,\ r\in X: & \text{go straight on, along }q;\\
+q,r\notin X: & \text{turn left, along }r.
+\end{array}
+\end{equation}
+In each case the next edge again has $X$ on its left. The rule can be reversed, so it permutes the boundary edges. A \emph{boundary walk} is a cycle of this permutation. Its \emph{turning number} is the number of its left turns minus the number of its right turns,
+and its \emph{signed area} is $\frac12\oint(x\,dy-y\,dx)$.
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}[scale=.8]
+\begin{scope}
+\cell{-1}{0}{gray!20}{$\ell$}\cell{-1}{-1}{pA}{$p$}\cell{0}{-1}{gray!20}{$q$}\cell{0}{0}{white}{$r$}
+\draw[walk](-1,0)--(-.04,0);\draw[walk](0,-.04)--(0,-1);\fill(0,0)circle(1.6pt);\node[font=\small]at(0,-1.45){right turn};
+\end{scope}
+\begin{scope}[shift={(4,0)}]
+\cell{-1}{0}{gray!20}{$\ell$}\cell{-1}{-1}{pA}{$p$}\cell{0}{-1}{pB}{$q$}\cell{0}{0}{gray!20}{$r$}
+\draw[attach](0,0)--(0,-1);\draw[walk](-1,0)--(-.04,0);\draw[walk](.04,0)--(1,0);\fill(0,0)circle(1.6pt);\node[font=\small]at(0,-1.45){straight on};
+\end{scope}
+\begin{scope}[shift={(8,0)}]
+\cell{-1}{0}{gray!20}{$\ell$}\cell{-1}{-1}{pA}{$p$}\cell{0}{-1}{pB}{$q$}\cell{0}{0}{pC}{$r$}
+\draw[attach](0,0)--(0,-1);\draw[attach](0,0)--(1,0);\draw[walk](-1,0)--(-.04,0);\draw[walk](0,.04)--(0,1);\fill(0,0)circle(1.6pt);\node[font=\small]at(0,-1.45){left turn};
+\end{scope}
+\begin{scope}[shift={(12.2,0)}]
+\cell{-1}{0}{gray!20}{$\ell$}\cell{-1}{-1}{pA}{$p$}\cell{0}{-1}{pB}{$q$}\cell{0}{0}{pC}{$r$}
+\fill[gray!55](0,0)circle(.3);\draw[line width=1.3pt,blue!70!black](-1,0)--(-.3,0)arc(180:450:.3)--(0,1);\node[font=\small]at(0,-1.45){curve $\gamma$ at a left turn};
+\end{scope}
+\end{tikzpicture}
+\caption{The rule \eqref{eq:rule}. Gray cells belong to $X$, coloured cells do not; in the first picture $r$ is arbitrary. Red edges join consecutive cells on the right-hand side; they start at $w$. The last picture shows the curve in the proof of Lemma~\ref{lem:walk}.}\label{fig:turns}
+\end{figure}
+
+\begin{lemma}\label{lem:walk}
+Let $X$ be nonempty and 8-connected, let its complement $C=\Z^2\setminus X$ be nonempty and 4-connected, and let one of the two sets be finite. Then all boundary edges of $X$ form a \emph{single} boundary walk.
+If $X$ is finite, its turning number is $4$ and its signed area is $|X|$. If $C$ is finite, they are $-4$ and $-|C|$.
+\end{lemma}
+\begin{proof}
+Let $0<\varepsilon\le\frac14$. Let $U$ be the union of the open cells of $X$, of the open edges between two cells of $X$, and of the open discs of radius $\varepsilon$ around all vertices of cells of $X$. If $X$ is infinite, we add the point $\infty$ of the sphere $S^2=\R^2\cup\{\infty\}$.
+The set $U$ is open, and it is connected because $X$ is 8-connected: two cells of $X$ that share an edge or a vertex are connected in $U$.
+The interior of $S^2\setminus U$ is connected as well: a cell of $C$ without the discs is connected, and two cells of $C$ that share an edge are connected through the middle part of this edge.
+
+The common boundary $\gamma=\partial U$ consists of the middle parts of the boundary edges and of circular arcs around vertices, and exactly two such parts meet at every end point. So $\gamma$ is a disjoint union of $c$ simple closed curves.
+By the Jordan curve theorem, $S^2\setminus\gamma$ has $c+1$ components. These are $U$ and the interior of its complement, so $c=1$.
+
+We traverse $\gamma$ with $U$ on the left and arrive along a boundary edge at the disc around $w$. The curve turns right and follows the circle counterclockwise through the cells of $C$, first $p$, until the next cell in the order $p,q,r$ belongs to $X$; there it turns right again and leaves $w$ along the boundary of this cell.
+This is the edge given by \eqref{eq:rule}. Hence $\gamma$ visits the boundary edges in the order of the rule, and there is only one boundary walk. At $w$, the direction of $\gamma$ changes by $-90^\circ+\alpha-90^\circ$, where $\alpha=90^\circ,180^\circ,270^\circ$ is the angle of the arc.
+This is $-90^\circ,0^\circ,90^\circ$, as for the walk.
+A simple closed curve has total turning $360^\circ$ if it runs counterclockwise and $-360^\circ$ otherwise. If $X$ is finite, $U$ is the bounded side of $\gamma$ and $\gamma$ runs counterclockwise; if $C$ is finite, it runs clockwise.
+Finally, the signed area enclosed by $\gamma$ is $\area(U)$ or minus the area of the complement of $U$. For $\varepsilon\to0$, it converges to $|X|$ or $-|C|$, and $\gamma$ converges to the walk.
+\end{proof}
+
+\subsection{Options}
+Let $P$ be a finite 4-connected set of cells, and let $X$ be the infinite 8-connected component of $\Z^2\setminus P$. Every 4-connected component of $\Z^2\setminus X$ contains a cell that is 4-adjacent to $X$; this cell belongs to $P$, since otherwise it would belong to $X$. As $P$ is 4-connected,
+$\Z^2\setminus X$ is 4-connected. By Lemma~\ref{lem:walk}, $X$ has a single boundary walk, the \emph{outer boundary} of $P$. It runs clockwise around $P$, with $P$ on its right. All four cells at a vertex are mutually 8-adjacent; so if $\ell\in X$, then $q\in X$ is equivalent to $q\notin P$, and the rule~\eqref{eq:rule}
+can be tested with $P$ alone.
+
+\begin{definition}\label{def:option}
+An \emph{option} of a piece $P$ is an ordered pair of different edges $f_\inn,f_\out$ of its outer boundary. Let $f_\inn=f_0,f_1,\dots,f_m,f_{m+1}=f_\out$ be the part of the outer boundary from $f_\inn$ to $f_\out$. The edges $f_1,\dots,f_m$ form the \emph{facing part}, which may be empty.
+Let $m_\inn$ and $m_\out$ be the midpoints of $f_\inn$ and $f_\out$, let $s$ be the end point of $f_\inn$ and $t$ the starting point of $f_\out$. We define
+\begin{itemize}[nosep]
+\item the \emph{reference vector} $v=m_\out-m_\inn$,
+\item the \emph{correction} $\Delta$, the signed area of the closed path $m_\inn\to s\to(\text{facing part})\to t\to m_\out\to m_\inn$,
+\item the \emph{rotation} $D=2+(\text{left turns}-\text{right turns})$, counted at the $m+1$ vertices between $f_0$ and $f_{m+1}$,
+\item the \emph{parity} $B\in\{0,1\}$ of $x+y$, where $\binom xy=t-s$.
+\end{itemize}
+For a piece that is not used we add the \emph{null option} $v=0$, $\Delta=D=B=0$.
+\end{definition}
+
+\begin{figure}[ht]\centering
+\begin{minipage}[c]{.50\textwidth}\centering
+\begin{tikzpicture}[scale=.37]\input{fig/fence5}\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[c]{.47\textwidth}\centering
+\begin{tikzpicture}[scale=.92]
+\foreach \x/\y in {0/0,1/0,2/0,3/0,3/1,4/1,5/1}{\fill[pA,opacity=.55](\x,\y)rectangle++(1,1);\draw[black!35,very thin](\x,\y)rectangle++(1,1);}
+\fill[red!45,opacity=.55](0,.5)--(0,1)--(3,1)--(3,2)--(6,2)--(6,1.5)--cycle;
+\draw[outline,line width=.9pt](0,0)--(4,0)--(4,1)--(6,1)--(6,2)--(3,2)--(3,1)--(0,1)--cycle;
+\draw[attach](0,0)--(0,1);\draw[attach](6,1)--(6,2);
+\draw[refvec,line width=1.2pt](0,.5)--(6,1.5);
+\node[blue!70!black,font=\small] at (4.75,.35){$v=\vv61$};
+\node[font=\small] at (1.4,1.5){region};\node[font=\small,red!70!black] at (4.5,2.35){$\Delta=-3$};
+\node[red!80!black,font=\small,anchor=east] at (-.05,.3){$f_\inn$};\node[red!80!black,font=\small,anchor=west] at (6.05,1.3){$f_\out$};
+\end{tikzpicture}
+\end{minipage}
+\caption{Left: an optimal pentomino fence with its attachment edges (red) and reference polygon (blue). The polygon has area $141.5$, the corrections add up to $-13.5$, and the region has $128$ cells.
+Right: an option of a heptomino. The correction is minus the shaded area. The walk along $f_\inn$, the facing part and $f_\out$ turns right, left, right, right, so $D=2-2=0$; the vector from $s$ to $t$ is $\binom61$, so $B=1$.}\label{fig:fence5}
+\end{figure}
+
+The coordinates of $v$ are multiples of $\frac12$, and $\Delta$ is a multiple of $\frac18$. If a piece is rotated, $v$ is rotated and $\Delta,D,B$ do not change. A reflection reverses the orientation of the outer boundary, so an option $(f_\inn,f_\out)$ of $P$ corresponds to the option $(f_\out',f_\inn')$ of the
+reflected piece $P'$. Its closed path is reflected \emph{and} reversed, so $\Delta$ and the turns, and hence $D$, are the same; $B$ does not change either. The vector $v$ changes only by a symmetry of the grid.
+Therefore the possible values of the \emph{class} $(a,c)$ of $v$, that is, the absolute values of its coordinates with $a\ge c\ge0$, together with $\Delta,D,B$, depend only on the free piece.
+
+\subsection{The model}
+\begin{lemma}[model]\label{lem:model}
+Consider a fence of maximum area whose largest region $R$ has more than $4n^2$ cells. Then every piece can be assigned an option such that the reference vectors $v_1,v_2,\dots$ of the pieces used, in a suitable order, satisfy
+\[ |R|=\area(v_1,v_2,\dots)+\sum_i\Delta_i,\qquad \sum_i v_i=0,\qquad \sum_i D_i=4,\qquad \sum_i B_i\equiv0\pmod 2, \]
+where $\area(v_1,v_2,\dots)=\frac12\sum_{i<j}\det(v_i,v_j)$ is the signed area of the closed polygon with these edges.
+\end{lemma}
+The assumption on $R$ is harmless, since all areas in question are far larger than $4n^2\le1936$.
+
+\begin{proof}
+\emph{Step 1: the walk around $R$.} A free cell that is 8-adjacent to $R$ belongs to $R$. So all cells outside $R$ that are 8-adjacent to $R$ are fence cells. Every 4-connected component of $\Z^2\setminus R$ contains a cell that is 4-adjacent to $R$, hence a fence cell.
+Since $\Fo$ is 4-connected and disjoint from $R$, there is only one such component. Thus $R$ satisfies the assumptions of Lemma~\ref{lem:walk}, and its boundary edges form one walk $W$ with turning number $4$ and signed area $|R|$.
+
+We record the cells on the right of $W$: along each edge the cell on its right, and at each left turn also the cell $q$ between $p$ and $r$. All recorded cells are 8-adjacent to $R$, so they are fence cells. Conversely, every cell outside $R$ that is 8-adjacent to $R$ is recorded.
+[If it shares an edge with $R$, this edge is part of $W$. If it touches a cell $\ell\in R$ only at a vertex $w$ and shares no edge with $R$, then both common neighbours of the two cells at $w$ are outside $R$, and the edge of $\ell$ that arrives at $w$ is followed by a left turn.]
+Consecutive different recorded cells share an edge that starts at a vertex $w$ of $W$ (the red edges in Figure~\ref{fig:turns}).
+We replace each recorded cell by its piece and merge equal consecutive entries. The result is a cyclic sequence of pieces, and each entry stands for a \emph{block} of consecutive recorded cells.
+
+\step{Step 2: small cases.} Let $H$ be a finite 8-connected set of cells whose boundary has $\ell$ edges, and let $a\times b$ be its bounding box. Every column and every row of the box contains a cell of $H$, so $\ell\ge2a+2b$ and
+$|H|\le ab\le\left(\frac{a+b}2\right)^2\le(\ell/4)^2$.
+Every edge of $W$ is an edge of a recorded cell. If at most two pieces occurred in the cyclic sequence, $W$ would have at most $8n$ edges and $|R|\le4n^2$, a contradiction. So \emph{at least three different pieces occur}.
+If $R$ were contained in a finite 8-connected component $H$ of $\Z^2\setminus P$ for a piece $P$, all boundary edges of $H$ would be edges of cells of $P$, and $|R|\le|H|\le n^2$. So \emph{$R$ lies in the infinite component of $\Z^2\setminus P$ for every piece~$P$.}
+
+\step{Step 3: every piece occurs at most once in the cyclic sequence.} Suppose that $P$ has two different blocks. We use the set $U$ and the curve $\gamma=\partial U$ from the proof of Lemma~\ref{lem:walk} for $X=R$. By the Schoenflies theorem, $\mathcal D=S^2\setminus U$ is a closed disc.
+Each recorded cell contains an arc of $\gamma$: the middle part of an edge or an arc of a small circle; and these arcs follow each other in the order of the recorded cells.
+Choose points $a_1,a_2$ in the interior of such arcs, in cells of the two blocks of $P$. Since $P$ is 4-connected, $a_1$ and $a_2$ can be joined by a simple curve $\eta$ that runs in the open cells of $P$ and through interior points of edges between two cells of $P$, and meets $\gamma$ only in $a_1$ and $a_2$.
+The curve $\eta$ divides $\mathcal D$ into two parts. Let $\mathcal D_1$ be the part that does not contain $\infty$ and $\mathcal D_2$ the other one (Figure~\ref{fig:pocket}).
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}[scale=.62]
+\fill[gray!15](0,0)rectangle(9,3.4);\node at(1.3,2.3){$R$};
+\fill[pA](3,-1.6)rectangle(4,.0);\fill[pA](3,-1.6)rectangle(8,-.8);\fill[pA](7,-1.6)rectangle(8,0);
+\fill[pB](0,-1)rectangle(3,0);\fill[pB](8,-1)rectangle(9,0);
+\fill[pC](4.8,-.5)rectangle(6.2,1.3);\fill[pC](4.8,-.8)rectangle(5.4,-.5);
+\fill[gray!15](4,0)rectangle(4.8,-.8);\fill[gray!15](6.2,0)rectangle(7,-.8);
+\draw[line width=1pt,red!80!black](3.5,0)--(3.5,-1.2)--(7.5,-1.2)--(7.5,0);
+\fill(3.5,0)circle(2pt)node[above]{$a_1$};\fill(7.5,0)circle(2pt)node[above]{$a_2$};
+\node[red!80!black]at(6.3,-1.2)[below=3pt]{$\eta$};\node at(5.5,.45){$Q$};\node at(2.6,-1.4){$P$};\node[font=\small]at(1.4,-.5){$\mathcal D_2$};\node[font=\small]at(6.6,-.4){$\mathcal D_1$};
+\end{tikzpicture}
+\caption{Step 3. The piece $Q$ lies in the part $\mathcal D_1$ that is cut off by a curve $\eta$ in the piece $P$. Moving $Q$ to the outside enlarges the region.}\label{fig:pocket}
+\end{figure}
+
+A piece $Q\ne P$ is 4-connected and $\eta$ does not meet it, so (up to the small discs) it lies either in $\mathcal D_1$ or in $\mathcal D_2$. Let $\mathcal Q$ be the set of pieces in $\mathcal D_1$. Both arcs of $\gamma$ between $a_1$ and $a_2$ meet other pieces, because $a_1$ and $a_2$ belong to different blocks.
+So $\mathcal Q$ contains a piece with a recorded cell. We remove all pieces of $\mathcal Q$ from the fence. Let $\Fo'$ be the union of the remaining pieces.
+
+\emph{$\Fo'$ is 4-connected.} If a cell of a piece in $\mathcal Q$ and a cell of a piece not in $\mathcal Q$ share an edge, the second piece is $P$, since the middle part of this edge does not meet $\eta$. Thus a 4-connected path in $\Fo$ between two cells of $\Fo'$ enters and leaves the pieces of $\mathcal Q$ only through cells of $P$,
+and the parts in between can be replaced by paths in $P$.
+
+\emph{The region grows.} Let $S$ consist of $R$, the cells of the pieces in $\mathcal Q$, and the free cells in $\mathcal D_1$. This is a finite set of cells outside $\Fo'$. We claim that every cell $c'\notin\Fo'$ that is 8-adjacent to a cell $c\in S$ belongs to $S$.
+If $c$ or $c'$ belongs to $R$, or if $c$ and $c'$ share a vertex with a cell of $R$, then $c'$ belongs to $R$ or is 8-adjacent to $R$. In the second case it is a fence cell; as it is not in $\Fo'$, it belongs to a piece in $\mathcal Q$.
+Otherwise $c,c'\subset\mathcal D$ up to small discs, $c$ lies in $\mathcal D_1$, and $c$ and $c'$ are connected through the middle part of a common edge or through a common vertex. Neither meets $\eta$ or a small disc, so $c'$ lies in $\mathcal D_1$ as well, and $c'\in S$. This proves the claim.
+Hence the 8-connected component $R'$ of $\Z^2\setminus\Fo'$ that contains $R$ is contained in $S$, so it is finite. It also contains the recorded cells of the pieces in $\mathcal Q$. Therefore $|R'|>|R|$.
+
+\emph{All pieces are used again.} We place the removed pieces, one after the other, directly on top of a highest cell of the current fence, such that a lowest cell of the new piece lies above it. The union stays 4-connected. All free cells in or above the highest row of the fence belong to the infinite component, so $R'$ lies below this row
+and is not affected. We obtain a fence with the region $R'$, which contradicts the maximality of $|R|$.
+
+\step{Step 4: every piece in the sequence is used with an option.} By Steps 2 and 3, the cyclic sequence consists of $k\ge3$ different pieces $\pi_1,\dots,\pi_k$. Let $e_i$ be the edge shared by the last recorded cell of $\pi_i$ and the first recorded cell of $\pi_{i+1}$ (indices modulo $k$).
+It is a red edge of Figure~\ref{fig:turns} and starts at a vertex $w_i$ of $W$. We call it an \emph{attachment edge}. We claim that the outer boundary of $\pi_i$ contains
+\[f_0=e_{i-1}\ (\text{directed towards }w_{i-1}),\quad f_1,\dots,f_m,\quad f_{m+1}=e_i\ (\text{directed away from }w_i)\]
+as consecutive edges, where $f_1,\dots,f_m$ are the edges of $W$ in the block of $\pi_i$. We check the rule for $P=\pi_i$ at each vertex $w$ of $W$, with the notation of Figure~\ref{fig:turns}. Note that $\ell\in R$, so $\ell\notin P$.
+\begin{itemize}[nosep]
+\item Right turn, $p\in P$: we have $q\in R$, hence $q\notin P$, and the boundary of $P$ turns right as $W$ does.
+\item Straight on. If $p,q\in P$: $r\in R$, and the boundary of $P$ goes straight on as $W$ does. If $p\in P$, $q\notin P$: it turns right into the edge between $p$ and $q$, directed away from $w$; this is $e_i$.
+If $p\notin P$, $q\in P$: we arrive along the same edge, directed towards $w$, with $q$ on the right. The cell ahead on the right is $r\in R$, so the boundary turns right into the next edge of $W$.
+\item Left turn. If $p,q,r\in P$, the boundary of $P$ turns left as $W$ does. If $p,q\in P$ and $r\notin P$, it goes straight on into the edge between $q$ and $r$, which is $e_i$. If $p\in P$ and $q\notin P$, it turns right into the edge between $p$ and $q$, which is $e_i$.
+If $q\in P$ and $p\notin P$, we arrive along the edge between $p$ and $q$, directed towards $w$. For $r\in P$, the boundary goes straight on (the cell ahead on the left is $\ell$) into the next edge of $W$. For $r\notin P$, it turns right into the edge between $q$ and $r$, directed away from $w$; then the facing part is empty.
+If only $r\in P$, we arrive along the edge between $q$ and $r$, and the cell ahead on the right is $\ell\notin P$; so the boundary turns right into the next edge of $W$.
+\end{itemize}
+The case $p,r\in P$, $q\notin P$ does not occur, since $P$ has only one block and $k\ge3$. So $f_0,\dots,f_{m+1}$ are consecutive edges of a cycle of the rule for $P$. The cells on the left of consecutive edges are 8-adjacent or equal, and they do not belong to $P$; so they all lie in the same 8-connected component of $\Z^2\setminus P$.
+At $w_{i-1}$ and $w_i$ they are 8-adjacent to $\ell\in R$. By Step 2, $R$ lies in the infinite component, so the cycle is the outer boundary of $P$. Finally $f_0\ne f_{m+1}$, because the two edges are shared with the different pieces $\pi_{i-1}$ and $\pi_{i+1}$, and the edges of $W$ are pairwise different.
+Hence $(f_0,f_{m+1})$ is an option of $\pi_i$ with the facing part $f_1,\dots,f_m$. All pieces outside the sequence get the null option.
+
+\step{Step 5: the four equations.} Let $m_i$ be the midpoint of $e_i$. Then $v_i=m_i-m_{i-1}$.
+\begin{itemize}[nosep]
+\item \emph{Closure} is clear, since the $m_i$ form a closed polygon.
+\item \emph{Area.} We add the signed areas $\Delta_i$ of the closed paths of Definition~\ref{def:option}. The path of $\pi_i$ contains the half edge from $w_i$ to $m_i$, and the path of $\pi_{i+1}$ the same half edge in the opposite direction; these contributions to the integral cancel. The segments from $m_i$ back to $m_{i-1}$ contribute $-\area(v_1,\dots,v_k)$.
+The facing parts together are $W$, with signed area $|R|$. So $\sum\Delta_i=|R|-\area(v_1,\dots,v_k)$.
+\item \emph{Rotation.} We compare $\sum D_i$ with the turning number $4$ of $W$ and count the summand $2$ of $D_i$ at $e_i$. Turns inside a block are the same for the piece and for $W$. At a vertex where the piece changes, Step 4 gives the following contributions: 
+straight on, $-1+2-1=0$; left turn with $p\ne q=r$ (as pieces), $-1+2+0=1$; with $p=q\ne r$, $0+2-1=1$; with three different pieces, $-1+2-1+2-1=1$. This is always the turn of $W$. So $\sum D_i=4$.
+\item \emph{Parity.} For $\pi_i$, the vector from $s$ to $t$ is $w_i-w_{i-1}$. These integral vectors add up to zero, so the sum of all their coordinates is $0$, and $\sum B_i$ is even.\qedhere
+\end{itemize}
+\end{proof}
+
+\subsection{Sorting}
+We use the \emph{Brunn--Minkowski inequality} in the plane \cite{gardner}: for nonempty compact sets $A,B\subset\R^2$ and $A\oplus B=\{x+y:x\in A,\ y\in B\}$,
+\begin{equation}\label{eq:bm}\sqrt{\area(A\oplus B)}\ge\sqrt{\area(A)}+\sqrt{\area(B)} .\end{equation}
+The sets need not be convex. If $A$ and $B$ are convex polygons, then $A\oplus B$ is the convex polygon whose edge vectors are those of $A$ and $B$ together, sorted by direction. For a convex set $K$ let $h_K(n)=\max_{x\in K}\langle x,n\rangle$ be its support function.
+
+\begin{lemma}[sorting]\label{lem:sort}
+Let $v_1,\dots,v_k$ be nonzero vectors with sum $0$, and let $K$ be the convex polygon whose edge vectors are $v_1,\dots,v_k$, sorted by direction. Then $\area(v_1,\dots,v_k)\le\area(K)$ for every order.
+\end{lemma}
+\begin{proof}
+If all vectors are parallel, both areas are $0$. So let $\area(K)>0$.
+
+\emph{Step 1: simple polygons.} Suppose that $v_1,\dots,v_k$, in the given order, are the edges of a simple polygon $S$ that is traversed counterclockwise. Let $n_i$ be the outer unit normal of the edge $v_i$. We translate $K$ such that $0\in K$, and put $h_i=h_K(n_i)\ge0$ and $\varrho=\max_{x\in K}|x|$. We claim that for $\varepsilon>0$
+\begin{equation}\label{eq:strips}\area(S\oplus\varepsilon K)\le\area(S)+\varepsilon\sum_i|v_i|h_i+C\varepsilon^2,\end{equation}
+where $C$ does not depend on $\varepsilon$. Let $x=s+\varepsilon y$ be a point outside $S$, with $s\in S$ and $y\in K$. Let $b$ be the last point of $S$ on the segment from $s$ to $x$. Then $b\in\partial S$ and $x=b+\varepsilon'y$ with $0<\varepsilon'\le\varepsilon$.
+If $b$ is a vertex of $S$, then $x$ lies in the disc of radius $\varepsilon\varrho$ around $b$. These $k$ discs have a total area of $k\pi\varrho^2\varepsilon^2$.
+Otherwise $b$ is an interior point of an edge $v_i$. The segment leaves $S$ at $b$, so $\langle y,n_i\rangle>0$. Hence $x$ lies on the outer side of the edge, at a distance of at most $\varepsilon h_i$ from its line, and its orthogonal projection on this line has a distance of at most $\varepsilon\varrho$ from the edge. So $x$ lies in a rectangle of area $(|v_i|+2\varepsilon\varrho)\,\varepsilon h_i$. Adding all these areas gives \eqref{eq:strips}.
+
+The polygon $K$ has the edge vectors $v_i$ as well, with the outer normals $n_i$. If we connect $0\in K$ with its vertices, $K$ is divided into triangles with the bases $|v_i|$ and the heights $h_i$. Therefore $\sum_i|v_i|h_i=2\area(K)$. Now \eqref{eq:bm} and \eqref{eq:strips} give
+\[\left(\sqrt{\area(S)}+\varepsilon\sqrt{\area(K)}\right)^2\le\area(S\oplus\varepsilon K)\le\area(S)+2\varepsilon\area(K)+C\varepsilon^2 .\]
+We subtract $\area(S)$, divide by $2\varepsilon$ and let $\varepsilon\to0$. The result is $\sqrt{\area(S)\area(K)}\le\area(K)$, so $\area(S)\le\area(K)$.
+
+\emph{Step 2: arbitrary closed polygons.} If we divide a vector into parallel parts of the same direction, neither the area of the closed polygon nor $K$ changes. So we may divide the edges at all points where they meet other edges, at crossings and at the ends of overlaps. After that, any two edges are equal as segments or have at most end points in common. We prove the claim for such closed polygons by induction on the number $k$ of edges.
+
+Suppose first that the polygon visits a point twice, as the end point of different edges. We split it at this point into two closed polygons with fewer edges. Their areas add up to the area of the given polygon. Let $K_1$ and $K_2$ be the convex polygons that belong to the two sets of vectors (possibly degenerate to segments). Then $K=K_1\oplus K_2$, and by the induction hypothesis and \eqref{eq:bm}
+\[\area(v_1,\dots,v_k)\le\area(K_1)+\area(K_2)\le\left(\sqrt{\area(K_1)}+\sqrt{\area(K_2)}\right)^2\le\area(K) .\]
+Now suppose that the $k$ vertices are pairwise different. For $k=2$ the polygon runs back and forth on a segment and has area $0$. For $k\ge3$ no two edges are equal as segments, so the polygon is simple. If it runs counterclockwise, Step~1 applies; if it runs clockwise, its signed area is negative.
+\end{proof}
+Appendix~\ref{app:elementary} contains a second proof, which only exchanges vectors and does not use \eqref{eq:bm}.
+
+From now on only the \emph{multiset} $M$ of the classes $(a,c)$ matters. We forget overlaps and allow each vector all of its directions
+$\vv{\pm a}{\pm c},\vv{\pm c}{\pm a}$. This can only enlarge the set of candidates. Lemmas~\ref{lem:model} and~\ref{lem:sort} give:
+
+\begin{corollary}\label{cor:relax}
+If there is a fence with area at least $T>4n^2$, then one can choose an option for each piece with $\sum D_i=4$ and $\sum B_i$ even, and a closed convex polygon $K$ with one edge vector from each class of the multiset $M$ of the nonzero reference vectors, such that $\area(K)+\sum\Delta_i\ge T$.
+\end{corollary}
+\begin{proof}
+There are finitely many pieces, and by the estimate in Step 2 the area of a fence is bounded. So there is a fence of maximum area, and this area is at least $T$. Apply the two lemmas to it.
+\end{proof}
+
+\section{A bound with one term per piece}\label{sec:polygon}
+For classes $v=(a,c)$ and $w=(a',c')$ and a multiset $M$ of classes let
+\[\varphi(v,w)=\max\{a(a'+c'),\,(a+c)a'\},\qquad F(M)=\frac1{16}\sum_{v\in M}\sum_{w\in M}\varphi(v,w).\]
+In both sums, $v$ and $w$ run over all elements of the multiset, including $v=w$.
+
+\subsection{Symmetrisation}
+Let $\rho$ run over the eight symmetries of the grid that fix the origin.
+\begin{lemma}\label{lem:dets} $\sum_\rho|\det(v,\rho w)|=4\varphi(v,w)$ for all vectors $v=\binom ac$ and $w=\binom{a'}{c'}$ with $a\ge c\ge0$ and $a'\ge c'\ge0$.\end{lemma}
+\begin{proof}
+We have $|\det(v,\rho w)|=|\det(w,\rho^{-1}v)|$, so both sides are symmetric in $v$ and $w$, and we may assume that $ca'\le ac'$. Then $\varphi(v,w)=a(a'+c')$. The eight images of $w$ are $\pm\vv{a'}{c'},\pm\vv{c'}{a'},\pm\vv{-c'}{a'},\pm\vv{-a'}{c'}$. The determinants of $v$ with the four images with the sign $+$ are
+\[ac'-ca',\qquad aa'-cc',\qquad aa'+cc',\qquad ac'+ca' .\]
+They are nonnegative, and their sum is $2a(a'+c')$. The images with the sign $-$ give the same absolute values.
+\end{proof}
+
+\begin{lemma}[symmetrisation \cite{paper}]\label{cor:sym}
+Let $K$ be a closed convex polygon with one edge vector from each class in $M$, and let $K^*=\frac18\bigoplus_\rho\rho K$ be the Minkowski average of its eight images. Then
+\[\area(K)\le\area(K^*)=F(M) .\]
+\end{lemma}
+\begin{proof}
+All images $\rho K$ have the same area. Applying \eqref{eq:bm} seven times to the sets $\frac18\rho K$ gives $\sqrt{\area(K^*)}\ge\sum_\rho\frac18\sqrt{\area(\rho K)}=\sqrt{\area(K)}$. This is the inequality.
+
+The edge vectors of $K^*$ are the vectors $\frac18\rho v$, where $\rho$ runs over the eight symmetries and $v$ over the edge vectors of $K$. This multiset $E$ is invariant under $e\mapsto-e$. Let $e_1,\dots,e_h$ be its vectors with directions in $[0,\pi)$, sorted by direction; the other ones are $-e_1,\dots,-e_h$. So
+\[2\area(K^*)=2\sum_{k<l}\det(e_k,e_l)+\sum_{k,l}\det(e_k,-e_l)=2\sum_{k<l}|\det(e_k,e_l)|,\]
+since the double sum over all $k,l$ is $-\det(\sum e_k,\sum e_l)=0$. In the sum of $|\det(e,e')|$ over all ordered pairs $(e,e')\in E\times E$, each pair $k<l$ occurs eight times: two orders and four combinations of signs. Therefore, with Lemma~\ref{lem:dets},
+\begin{align*}\area(K^*)=\frac18\sum_{e,e'\in E}|\det(e,e')|&=\frac18\cdot\frac1{64}\sum_{v,w}\sum_{\rho,\rho'}|\det(\rho v,\rho'w)|\\
+&=\frac1{64}\sum_{v,w}\sum_\rho|\det(v,\rho w)|=\frac1{16}\sum_{v,w}\varphi(v,w)=F(M).\end{align*}
+In the third step we used $|\det(\rho v,\rho'w)|=|\det(v,\rho^{-1}\rho'w)|$; for each $\rho$, $\rho^{-1}\rho'$ runs over all eight symmetries.
+\end{proof}
+So $K^*$ depends only on $M$; it contains one eighth of each vector in each of its eight directions. We write $K^*_M$ for it. The same calculation applies to arbitrary vectors $v=\vv ac$ with real coordinates $a\ge c\ge0$.
+
+\subsection{The linear bound}
+$F$ is a very good bound, but it is quadratic. The next lemma is the key step. Let $L$ be a fixed nonempty multiset of classes different from $(0,0)$, and
+\[g(v)=\sum_{w\in L}\varphi(v,w),\qquad H=\sum_{w\in L}g(w)=16F(L)>0,\qquad G=\sum_{v\in M}g(v).\]
+\begin{lemma}[linear bound]\label{lem:lin}
+For every multiset $M$,
+\[F(M)\le\frac{G^2}{16H}\qquad\text{and}\qquad F(M)\le\frac{(l+u)\,G-l\,u}{16H}\quad\text{whenever } l\le G\le u .\]
+\end{lemma}
+\begin{proof}
+For $\tau>0$, the convex polygon $K^*_M\oplus\tau K^*_L$ contains one eighth of each vector in $M$ and of each vector $\tau w$, $w\in L$, in each of the eight directions. So it is the symmetric polygon of the multiset $M\cup\tau L$. As $\varphi$ is homogeneous in each argument, Lemma~\ref{cor:sym} gives
+\begin{align*}\area(K^*_M\oplus\tau K^*_L)&=\frac1{16}\Bigl(\sum_{v,w\in M}\varphi(v,w)+2\tau\sum_{v\in M,\,w\in L}\varphi(v,w)+\tau^2\!\sum_{v,w\in L}\varphi(v,w)\Bigr)\\
+&=F(M)+\frac{2\tau G}{16}+\frac{\tau^2H}{16}.\end{align*}
+On the other hand, \eqref{eq:bm} shows
+\[\area(K^*_M\oplus\tau K^*_L)\ge\left(\sqrt{F(M)}+\tau\sqrt{H/16}\right)^2=F(M)+2\tau\sqrt{F(M)\,H/16}+\frac{\tau^2H}{16}.\]
+Hence $\sqrt{F(M)\,H/16}\le G/16$, which is the first claim. The second one follows from $(G-l)(G-u)\le0$, that is, $G^2\le(l+u)G-lu$.
+\end{proof}
+The first inequality is Minkowski's inequality $\area(K^*_M)\area(K^*_L)\le V(K^*_M,K^*_L)^2$ with the mixed area $V(K^*_M,K^*_L)=G/16$. The second bound is \emph{linear} in $G$, and $G$ is a sum over the pieces (Figure~\ref{fig:chord}). It is sharp if $L$ is nearly proportional to $M$ and the interval is short.
+We take for $L$ a nearly optimal multiset. A bad choice of $L$ would give a weak bound, but never a wrong one.
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}[scale=.95]
+\draw[->](0,0)--(7.2,0)node[right]{$G$};\draw[->](0,0)--(0,4.1);
+\fill[orange!25]plot[domain=2.6:5.2,samples=40](\x,{\x*\x/8})--cycle;
+\draw[line width=1pt,blue!70!black]plot[domain=0:5.6,samples=60](\x,{\x*\x/8})node[right]{$G^2/16H$};
+\draw[line width=1pt,orange!90!black](2.6,.845)--(5.2,3.38);
+\draw[densely dotted](2.6,0)node[below]{$l$}--(2.6,.845);\draw[densely dotted](5.2,0)node[below]{$u$}--(5.2,3.38);
+\node[orange!80!black,anchor=east,font=\small,align=right]at(3.4,2.5){chord: linear in $G$,\\one term per piece};
+\end{tikzpicture}
+\caption{Lemma~\ref{lem:lin}. The parabola is replaced by its chord on $[l,u]$. Short intervals cost almost nothing, and finitely many of them cover all values of $G$.}\label{fig:chord}
+\end{figure}
+
+\section{Only a few multisets remain}\label{sec:enum}
+Let $T$ be a target; we want to show that no fence has area at least $T$. A \emph{selection} is a choice of one option for each piece. Let $\mathcal L(T)$ be the set of all pairs $(M,\Delta)$ that belong to a selection with
+\begin{equation}\label{eq:conditions}
+\sum_iD_i=4,\qquad\sum_iB_i\text{ even},\qquad F(M)+\Delta\ge T,\qquad\Delta=\sum_i\Delta_i .
+\end{equation}
+By Corollary~\ref{cor:relax} and Lemma~\ref{cor:sym}, a fence with area at least $T$ gives an element of $\mathcal L(T)$.
+
+\begin{lemma}[budget]\label{lem:budget}
+Fix $L$, an interval $[l,u]$ and a number $\mu$. For an option $o=(v,\Delta,D,B)$ let
+\[s(o)=\frac{l+u}{16H}\,g(v)+\Delta-\mu D,\qquad U=\sum_i\max_o s(o)+4\mu-\frac{lu}{16H},\]
+where $o$ runs over the options of piece $i$, and $g(0)=0$. Every selection $(o_i)$ with \eqref{eq:conditions} and $l\le G\le u$ satisfies
+\[\sum_i\bigl(\max_o s(o)-s(o_i)\bigr)\le U-T .\]
+\end{lemma}
+\begin{proof}
+By Lemma~\ref{lem:lin} and $\sum D_i=4$,
+\[T\le F(M)+\sum_i\Delta_i\le\frac{(l+u)G-lu}{16H}+\sum_i\Delta_i-\mu\Bigl(\sum_iD_i-4\Bigr)=\sum_is(o_i)+4\mu-\frac{lu}{16H}.\]
+Subtract this from the definition of $U$.
+\end{proof}
+Each piece pays a \emph{price} $\max_os(o)-s(o_i)\ge0$ for not being used in its best way, and all prices together must fit into the \emph{budget} $U-T$. If $U<T$, no selection with $G\in[l,u]$ satisfies \eqref{eq:conditions}.
+Otherwise the budget is small compared with the usual price: for large $n$, giving up a little length costs a piece far more than the budget. So only few pieces have a real choice.
+
+\paragraph{The algorithm.} For each $M$ in $\mathcal L(T)$, the program determines the largest $\Delta$ with $(M,\Delta)\in\mathcal L(T)$. It works as follows; the numbers $L$, $\mu$, $w$ and $\delta$ influence only the running time, since the program stops with an error if one of the tests fails.
+\begin{enumerate}[leftmargin=*]
+\item \emph{Options.} For each free $n$-omino, all ordered pairs of edges of the outer boundary are evaluated by Definition~\ref{def:option}, and the null option is added. If options agree in the class, $D$ and $B$, only the largest $\Delta$ is kept.
+\item \emph{All values of $G$.} Let $L$ be scaled such that $G\approx H$ for the best selections. The program tests that $\sum_i\max_og(v)\le2H$; so every $G$ lies in $[0,2H]$. This range is covered by a \emph{core} $[H-w,H+w]$ and by finitely many outer intervals. For each outer interval the program tests that $U<T$.
+\item \emph{Dropping options.} For a fixed piece, the difference of the scores of two options is a linear function of $l+u$. If one option is better than $o$ by more than $\delta$ at both ends of the core, $l+u=2(H-w)$ and $l+u=2(H+w)$, then the price of $o$ is larger than $\delta$ in every subinterval of the core. Such options are dropped.
+\item \emph{Types.} Pieces whose remaining options agree, up to a common shift of all $\Delta$, form one \emph{type}. They are interchangeable: only the number of pieces of each type that use each option matters.
+\item \emph{Bisection.} The core is bisected. An interval is finished if $U<T$. If it is short, the program tests that its budget $U-T$ is less than $\delta$, so that the dropped options cannot be used, and lists all selections within the budget (step 6).
+\item \emph{Listing.} The program starts with the selection in which every piece takes its best option, and treats the types one after the other. A state records the changes of the class multiplicities, of $\sum D$ and of $\sum B$; its value is $\sum\Delta$.
+One more piece of the current type may change to another option as long as the total price stays within the budget. Two states with equal changes lead to the same $F(M)$ and allow the same continuations. By the definition of $s(o)$, the total price of a selection depends only on the class multiplicities, $\sum\Delta$ and $\sum D$,
+so the state with the larger $\sum\Delta$ has the smaller price, and only this one is kept.
+A state is also dropped if the least price of the changes of $\sum D$ and $\sum B$ that are still needed does not fit into the budget; a lower bound for this price is computed by a shortest-path algorithm in which every exchange may be used any number of times.
+\item \emph{Exact test.} For the final states, the conditions \eqref{eq:conditions} are tested with the exact value of $F(M)$.
+\end{enumerate}
+By Lemma~\ref{lem:budget} and the reasons given in each step, the output is complete.
+
+\begin{remark}
+Parity is important. For some $n$ the best selection has odd $\sum B$, and repairing this is expensive: it costs about $45$ cells for $n=9$, $960$ for $n=11$, $14\,500$ for $n=14$ and $81\,300$ for $n=15$.
+In these cases the budget must be correspondingly larger, but the list remains short.
+\end{remark}
+
+\paragraph{Large $n$.} For $n\ge16$ the pieces are not stored. They are generated one by one by Redelmeier's algorithm \cite{redelmeier}, and a fixed polyomino is accepted if it is the smallest of its eight images, so every free piece occurs once. Options are dropped at this point, before $L$ is known, by the following rule.
+Let $W(v)$ be a table of integers and $s_0(o)=W(v)+\Delta-\mu_0D$. An option $o$ is dropped if $s_0(o)<s_0(b)-M_0$ for the best option $b$ of the piece. Now consider an interval with $\lambda=(l+u)/16H$ and let $\delta_\lambda(v)=\lambda g(v)-W(v)$. Then
+\begin{align*}
+s(b)-s(o)&=s_0(b)-s_0(o)+\delta_\lambda(v_b)-\delta_\lambda(v_o)-(\mu-\mu_0)(D_b-D_o)\\
+&>M_0-\max_v\delta_\lambda(v)+\min_{v\text{ kept}}\delta_\lambda(v)-|\mu-\mu_0|\,2D_{\max},
+\end{align*}
+where the maximum is over all possible classes, the minimum over the classes that occur in the table, and $D_{\max}$ bounds $|D|$. So the price of every dropped option exceeds the last expression. It is a concave function of $\lambda$; hence it suffices to evaluate it at both ends of the core. The program tests that it is larger than the budget.
+Outside the core, $U$ is not needed: if $G\le C-w$, where $C$ is the centre of the core, then $F(M)\le(C-w)^2/16H$, and the program tests that this value plus a crude bound for $\sum\Delta$ is less than $T$; and it tests that $G\ge C+w$ is impossible.
+
+For $n=17$, two classes have almost the same weight, so that very many selections are nearly equivalent. For two classes $v,w$, consider all types whose only affordable options are one of class $v$ and one of class $w$, with the same $D$ and $B$. For a given number $z$ of exchanges from $v$ to $w$ in total, the largest $\sum\Delta$ is reached by the $z$ cheapest exchanges in one direction, since an exchange and a reverse exchange
+together have a nonnegative price and do not change the multiset. So these types can be treated together, with the single parameter~$z$.
+
+\section{Whole vectors cannot be spread evenly}\label{sec:loss}
+Now fix one multiset $M$ from the list, and let $\Delta$ be the largest possible sum of corrections. Lemma~\ref{cor:sym} compares a polygon $K$ with the symmetric polygon $K^*$, which contains one eighth of each vector in each direction. Whole vectors cannot be spread so evenly. We compute exactly how much area a real polygon loses, and then bound this loss from below.
+
+\subsection{The loss identity}
+The \emph{slope} of a class $(a,c)$, $a>0$, is $s=c/a\in[0,1]$. Let $(a_1,c_1),\dots,(a_r,c_r)$ be the classes in $M$ with $c<a$, sorted by their slopes $s_1\le\dots\le s_r$. The classes with $a=c$ are called \emph{diagonal}; together they form the last class, number $r+1$, with $s_{r+1}=1$. Let $t_j=1/s_j$ if $s_j>0$, so $t_{r+1}=1$.
+Let $X_j$ be the sum of $a$ over all elements of $M$ in the classes $1,\dots,j$, and $X=X_{r+1}$ the sum over all elements.
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}[scale=.62]
+\begin{scope}
+\foreach \k/\col in {0/arcE,90/arcN,180/arcW,270/arcS}{\fill[\col!13](0,0)--(\k-45:3)arc(\k-45:\k+45:3)--cycle;
+ \begin{scope}[rotate=\k]\draw[vec,\col](0,0)--(2.75,0);\draw[vec,\col](0,0)--(2.5,1);\draw[vec,\col](0,0)--(2.5,-1);\end{scope}}
+\draw[densely dashed,gray](45:3.2)--(225:3.2)(135:3.2)--(315:3.2);
+\node[arcE]at(3.5,0){$0$};\node[arcN]at(0,3.4){$1$};\node[arcW]at(-3.5,0){$2$};\node[arcS]at(0,-3.4){$3$};
+\end{scope}
+\begin{scope}[shift={(6.6,-3.4)},scale=.92]
+\fill[gray!10](0,0)--(2,-1)--(5,-1)--(7,0)--(8,2)--(8,5)--(7,7)--(5,8)--(2,8)--(0,7)--(-1,5)--(-1,2)--cycle;
+\draw[vec,arcE](0,0)--(2,-1);\draw[vec,arcE](2,-1)--(5,-1);\draw[vec,arcE](5,-1)--(7,0);
+\draw[vec,arcN](7,0)--(8,2);\draw[vec,arcN](8,2)--(8,5);\draw[vec,arcN](8,5)--(7,7);
+\draw[vec,arcW](7,7)--(5,8);\draw[vec,arcW](5,8)--(2,8);\draw[vec,arcW](2,8)--(0,7);
+\draw[vec,arcS](0,7)--(-1,5);\draw[vec,arcS](-1,5)--(-1,2);\draw[vec,arcS](-1,2)--(0,0);
+\draw[densely dashed,arcE](0,0)--node[above,font=\small]{$S_0$}(7,0);\draw[densely dashed,arcN](7,0)--node[left,font=\small]{$S_1$}(7,7);
+\draw[densely dashed,arcW](7,7)--node[below,font=\small]{$S_2$}(0,7);\draw[densely dashed,arcS](0,7)--node[right,font=\small]{$S_3$}(0,0);
+\end{scope}
+\end{tikzpicture}
+\caption{Left: the four arcs of directions. Right: a convex polygon consists of four chains, one per arc, and the quadrilateral of the arc sums $S_k$.}\label{fig:arcs}
+\end{figure}
+
+We divide the directions into four \emph{arcs} $k=0,1,2,3$, where arc $k$ consists of the directions between $k\cdot90^\circ-45^\circ$ and $k\cdot90^\circ+45^\circ$ (Figure~\ref{fig:arcs}); a diagonal vector is counted in one of the two adjacent arcs, such that the vectors of each arc are consecutive edges of $K$.
+The \emph{frame} of arc $k$ is the coordinate system rotated by $k\cdot90^\circ$. In the frame of its arc, a vector of class $(a,c)$ is $\binom a{\sigma c}$ with $\sigma=\pm1$. For a convex polygon $K$ with vectors from $M$, let
+\begin{itemize}[nosep]
+\item $\binom{x_{j,k}}{y_{j,k}}$ be the sum of the vectors of the classes $1,\dots,j$ in arc $k$, in the frame of the arc; so $\sum_kx_{j,k}=X_j$,
+\item $\binom{X^{(k)}}{Y_k}$ be the sum $S_k$ of \emph{all} vectors in arc $k$, including the diagonal ones, in the same frame.
+\end{itemize}
+
+\begin{lemma}\label{lem:F}
+$\displaystyle 16\,F(M)=2X^2-\sum_{j=1}^r(s_{j+1}-s_j)X_j^2 .$
+\end{lemma}
+\begin{proof}
+If $s\le s'$ are the slopes of $v=(a,c)$ and $w=(a',c')$, then $\varphi(v,w)=aa'\max\{1+s',1+s\}=aa'(1+s')$. We group the ordered pairs $(v,w)$ by the larger class number. The sum of $aa'$ over the pairs with larger number $j$ is $X_j^2-X_{j-1}^2$, with $X_0=0$. Therefore
+\[16F(M)=\sum_{j=1}^{r+1}(1+s_j)(X_j^2-X_{j-1}^2)=(1+s_{r+1})X_{r+1}^2-\sum_{j=1}^r(s_{j+1}-s_j)X_j^2 .\qedhere\]
+\end{proof}
+
+\begin{lemma}[loss identity]\label{lem:loss}
+For every closed convex polygon $K$ with vectors from the multiset $M$,
+\[4\bigl(F(M)-\area(K)\bigr)=\sum_{j=1}^r(s_{j+1}-s_j)\sum_{k=0}^3\Bigl(x_{j,k}-\frac{X_j}4\Bigr)^2+\sum_{j=1}^r(t_j-t_{j+1})\sum_{k=0}^3y_{j,k}^2+\frac12(Y_0-Y_1+Y_2-Y_3)^2 .\]
+Terms with $c_j=0$ are omitted in the second sum. All summands are nonnegative.
+\end{lemma}
+If $c_j=0$, then $c_i=0$ for all $i\le j$ and $y_{j,k}=0$, so nothing is lost by the omission.
+\begin{proof}
+\emph{One chain.} The edges of $K$ in arc $k$ form a convex chain. Let $A_k$ be the signed area between the chain and the vector $S_k$. It is $\frac12\sum\det(u,u')$ over all pairs of its edges, $u$ before $u'$. The directions increase along the chain and differ by at most $90^\circ$, so all these determinants are nonnegative, and the order in a pair does not matter if we take absolute values.
+Let $u=\binom a{\sigma c}$ and $u'=\binom{a'}{\sigma'c'}$ with slopes $s=c/a\le s'=c'/a'$. Then $a'c\le ac'$ and
+\[|\det(u,u')|=|a\sigma'c'-a'\sigma c|=ac'-\sigma\sigma'a'c=s'\cdot aa'-t'\cdot(\sigma c)(\sigma'c'),\]
+where $t'=1/s'$; the last term is omitted if $c'=0$, since then $c=0$ as well. Again we group the unordered pairs by the larger class number. If $x_j=x_{j,k}$ and $y_j=y_{j,k}$, the pairs $\{u,u'\}$, $u\neq u'$, with larger number $j$ satisfy
+\[\sum aa'=\tfrac12\Bigl(x_j^2-x_{j-1}^2-\sum_ua^2\Bigr),\qquad\sum(\sigma c)(\sigma'c')=\tfrac12\Bigl(y_j^2-y_{j-1}^2-\sum_uc^2\Bigr),\]
+where $u$ runs over the vectors of class $j$ in the arc. As $s_ja_j^2=a_jc_j=t_jc_j^2$, the sums over $u$ cancel. Hence
+\begin{align*}
+4A_k=2\sum_{\{u,u'\}}|\det(u,u')|&=\sum_{j=1}^{r+1}s_j(x_j^2-x_{j-1}^2)-\sum_{j=1}^{r+1}t_j(y_j^2-y_{j-1}^2)\\
+&=\left(X^{(k)}\right)^2-Y_k^2-\sum_{j=1}^r(s_{j+1}-s_j)x_{j,k}^2-\sum_{j=1}^r(t_j-t_{j+1})y_{j,k}^2
+\end{align*}
+by summation by parts, with $x_{r+1}=X^{(k)}$, $y_{r+1}=Y_k$ and $s_{r+1}=t_{r+1}=1$. This also holds if there are no diagonal vectors.
+
+\emph{The quadrilateral.} The polygon $K$ is composed of the four chains and the closed quadrilateral with the edges $S_0,S_1,S_2,S_3$. Let $A_\square$ be the area of the latter, so $\area(K)=A_\square+\sum_kA_k$. Then $2A_\square=\sum_{k<l}\det(S_k,S_l)=\det(S_0,S_1)+\det(S_2,S_3)+\det(S_0+S_1,S_2+S_3)$, and the last determinant is $0$ because $S_0+S_1=-(S_2+S_3)$.
+In the same way, $2A_\square=\det(S_1,S_2)+\det(S_3,S_0)$. Adding both expressions gives $4A_\square=\sum_k\det(S_k,S_{k+1})$, with indices modulo $4$. In the frame of arc $k$, the vector $S_{k+1}$ is $\binom{-Y_{k+1}}{X^{(k+1)}}$. So
+\[4A_\square=\sum_{k=0}^3\left(X^{(k)}X^{(k+1)}+Y_kY_{k+1}\right).\]
+
+\emph{Comparison.} By Lemma~\ref{lem:F}, $4F(M)=\frac12X^2-\frac14\sum_j(s_{j+1}-s_j)X_j^2$. We subtract $4\area(K)$ and use $\sum_kx_{j,k}^2-\frac14X_j^2=\sum_k\left(x_{j,k}-\frac14X_j\right)^2$, which holds because $\sum_kx_{j,k}=X_j$. This gives the first two sums of the claim and the remainder
+\[E=\tfrac12X^2-\sum_k\left(X^{(k)}\right)^2+\sum_kY_k^2-\sum_k\left(X^{(k)}X^{(k+1)}+Y_kY_{k+1}\right).\]
+With $X=\sum_kX^{(k)}$, the terms without $Y$ add up to $-\frac12\left(X^{(0)}-X^{(2)}\right)^2-\frac12\left(X^{(1)}-X^{(3)}\right)^2$. The polygon is closed, which means $X^{(0)}-Y_1-X^{(2)}+Y_3=0$ and $Y_0+X^{(1)}-Y_2-X^{(3)}=0$. Hence
+\begin{align*}
+E&=\sum_kY_k^2-\tfrac12(Y_1-Y_3)^2-\tfrac12(Y_2-Y_0)^2-(Y_0+Y_2)(Y_1+Y_3)\\
+&=\tfrac12(Y_0+Y_2)^2+\tfrac12(Y_1+Y_3)^2-(Y_0+Y_2)(Y_1+Y_3)=\tfrac12(Y_0-Y_1+Y_2-Y_3)^2.\qedhere
+\end{align*}
+\end{proof}
+
+In the symmetric polygon $K^*$ every arc has $x_{j,k}=X_j/4$ and $y_{j,k}=0$. But for a real polygon $x_{j,k}$ grows in steps of whole vectors and must follow all the targets $X_1/4,X_2/4,\dots$ at once (Figure~\ref{fig:path}). This costs a few cells.
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}[x=1.55cm,y=.62cm]
+\draw[->](0,-.2)--(6.7,-.2)node[right,font=\small]{class $j$};\draw[->](0,-.2)--(0,6)node[above,font=\small]{$x_{j,k}$};
+\foreach \x/\t/\r in {1/1.3/1,2/2.15/2.5,3/3.45/3.2,4/4.1/4.4,5/4.95/4.7}{\draw[red!75!black,line width=2pt](\x,\t)--(\x,\r);\node[below,font=\scriptsize]at(\x,-.2){$\x$};}
+\draw[densely dashed,gray!80!black](0,0)--(1,1.3)--(2,2.15)--(3,3.45)--(4,4.1)--(5,4.95)--(6,5.6)node[right,font=\small]{$X_j/4$};
+\draw[arcE,line width=1pt](0,0)--(1,1)--(2,2.5)--(3,3.2)--(4,4.4)--(5,4.7)--(6,5.6);
+\foreach \x/\r in {0/0,1/1,2/2.5,3/3.2,4/4.4,5/4.7,6/5.6}\fill[arcE](\x,\r)circle(1.8pt);
+\node[arcE,font=\small,align=left,anchor=west]at(.2,4.9){one arc: steps are\\whole vectors};\node[red!75!black,font=\small,align=left,anchor=west]at(3.35,1.5){deviations; each costs\\$(s_{j+1}-s_j)(x_{j,k}-X_j/4)^2$};
+\end{tikzpicture}
+\caption{The path of one arc (schematic). The four arcs together hit every target exactly: their deviations add up to zero for each $j$.}\label{fig:path}
+\end{figure}
+
+\subsection{One inequality per multiset}
+Let $m_j$ be the multiplicity of class $j$. A \emph{one-arc path} is a sequence $(x_j,y_j)_{j=0,\dots,r}$ with $x_0=y_0=0$ and
+\[x_j=x_{j-1}+a_jp_j,\qquad y_j=y_{j-1}+c_jq_j,\qquad 0\le p_j\le m_j,\quad|q_j|\le p_j,\quad q_j\equiv p_j\!\!\pmod2,\]
+where $p_j,q_j$ are integers. If $K$ is a convex polygon with vectors from $M$, then $(x_{j,k},y_{j,k})_j$ is a one-arc path for each arc $k$: $p_j$ is the number of vectors of class $j$ in the arc, and $q_j$ is the number of those with $\sigma=1$ minus the number of those with $\sigma=-1$.
+
+\begin{lemma}[one-arc bound]\label{lem:dual}
+Let $\lambda_1,\dots,\lambda_r$ be arbitrary real numbers and let
+\[V(\lambda)=\min_{\text{one-arc paths}}\ \sum_{j=1}^r\Bigl[(s_{j+1}-s_j)\Bigl(x_j-\frac{X_j}4\Bigr)^2+(t_j-t_{j+1})\,y_j^2+\lambda_j\Bigl(x_j-\frac{X_j}4\Bigr)\Bigr].\]
+Then $\area(K)\le F(M)-V(\lambda)$ for every closed convex polygon $K$ with vectors from $M$. In particular, if
+$V(\lambda)>F(M)+\Delta-T$, then $\area(K)+\Delta<T$.
+\end{lemma}
+\begin{proof}
+Each of the four arcs of $K$ gives a one-arc path, for which the sum in brackets is at least $V(\lambda)$. We add these four inequalities. For every $j$ we have $\sum_k(x_{j,k}-X_j/4)=0$, so the terms with $\lambda_j$ cancel. What remains is the right side of the loss identity (Lemma~\ref{lem:loss}) without its last square. Hence $4(F(M)-\area(K))\ge4V(\lambda)$.
+\end{proof}
+The four arcs are coupled only through these zero sums. The numbers $\lambda_j$ are Lagrange multipliers that remove the coupling, so a search over four arcs at once becomes a shortest-path problem for \emph{one} arc.
+Good multipliers are found by subgradient ascent. How they are found is irrelevant for the proof, since any choice gives a valid inequality. In the program they are integers after scaling, and $V(\lambda)$ is computed exactly.
+
+\paragraph{Short paths suffice.} Let $\beta=F(M)+\Delta-T\ge0$. Suppose that a polygon $K$ with $\area(K)+\Delta\ge T$ exists. Then the left side of the loss identity is at most $4\beta$, and so is each of the nonnegative terms on the right. So all four one-arc paths of $K$ satisfy
+\begin{equation}\label{eq:window}
+(s_{j+1}-s_j)\Bigl(x_j-\frac{X_j}4\Bigr)^2+(t_j-t_{j+1})\,y_j^2\le4\beta\qquad\text{for all }j.
+\end{equation}
+Let $V'(\lambda)$ be the minimum over the one-arc paths with \eqref{eq:window}. The proof of Lemma~\ref{lem:dual} shows $\beta\ge F(M)-\area(K)\ge V'(\lambda)$. Consequently, $M$ is excluded if $V'(\lambda)>\beta$, and also if there is no path with \eqref{eq:window} at all.
+This makes the number of states finite and small.
+
+\paragraph{Parallel vectors.} If several classes have the same slope, the program cuts all their vectors into equal parts, for example $(4,2)$ into two copies of $(2,1)$. This does not change $F(M)$, by Lemma~\ref{lem:F}, and every polygon with vectors from $M$ is also a polygon with vectors from the new multiset. So the bound remains valid.
+
+\subsection{Exact search over four arcs}\label{sec:four}
+Two multisets for $n=17$ and one for $n=21$ survive the one-arc bound. They are excluded by an exact search. It is a dynamic program over the classes $j=1,\dots,r$. A state consists of the pairs $(x_{j,k},y_{j,k})$, $k=0,\dots,3$, and its value is the least possible partial loss
+\[\Lambda_j=\sum_{i\le j}\Bigl[(s_{i+1}-s_i)\sum_k\Bigl(x_{i,k}-\frac{X_i}4\Bigr)^2+(t_i-t_{i+1})\sum_ky_{i,k}^2\Bigr].\]
+For each class $j\le r$, all ways to distribute its $m_j$ vectors over the four arcs and the two signs are tried. For the remaining classes, let $V_j(x,y)$ be the minimum of the terms $i=j+1,\dots,r$ in Lemma~\ref{lem:dual} over all one-arc paths that continue from $(x_j,y_j)=(x,y)$. As in the proof of that lemma, the total loss is at least $\Lambda_j+\sum_kV_j(x_{j,k},y_{j,k})$.
+A state is dropped only if this number exceeds $4\beta$. After the last class, the closing conditions and the last square of the loss identity are tested.
+
+\emph{The diagonal vectors.} The diagonal class $r+1$ is not part of the dynamic program. This is no restriction: $\Lambda_j$, $V_j$ and the window~\eqref{eq:window} depend only on $x_{i,k}$, $y_{i,k}$ and $X_i$ with $i\le r$, that is, on the non-diagonal vectors alone.
+The diagonal vectors enter the loss identity only through the arc sums $S_k$, that is, through the closing conditions and the last square, which is nonnegative. Hence the bound $\Lambda_j+\sum_kV_j\le4\beta$ is necessary for every convex polygon with vectors from $M$, \emph{whatever} the arcs and signs of its diagonal vectors are, and dropping a state is valid for all of these placements at once.
+Only the final test after the last class depends on the diagonal vectors. Both programs implement it only for four diagonal vectors, one in each quadrant, which does not cover all placements. However, this test is never reached for the three multisets in question.
+Each of them has exactly four diagonal vectors, and the set of states is already empty after the class of slope $\frac15$ (first multiset for $n=17$), $\frac3{14}$ (second multiset for $n=17$) and $\frac59$ ($n=21$). So for no placement of the diagonal vectors does a polygon reach the target, and the exclusion is rigorous.
+For a multiset with states left after the last class, the final test would have to try all placements of the diagonal vectors.
+
+For $n=17$ it matters that parallel vectors must not be cut. In both multisets there are two rare classes, each parallel to a frequent class of twice its length: there is one vector $(5,1)$ besides more than a million vectors $(10,2)$, and there are three vectors $(4,3)$ besides the vectors $(8,6)$.
+We still count in parts of the shorter length, but use the following necessary condition: in all but at most one of the eight directions, the number of parts $(5,1)$ must be even, and in all but at most three directions the number of parts $(4,3)$ must be even.
+With this condition no state remains at some class, so no polygon reaches the target. Without it, polygons that reach the target exist; they cannot be realised with the actual vectors. For $n=21$ the condition is not needed.
+
+\section{The computation}\label{sec:comp}
+\begin{proof}[Proof of Theorem~\ref{thm:main}, upper bounds]
+For each $n$ let $T$ be the claimed optimum plus one. The first program computes the list of Section~\ref{sec:enum}. For each multiset of the list, suitable multipliers are stored in a file. A second, short program computes $V'(\lambda)$ and tests whether the multiset is excluded.
+All decisions are made with integers of 64, 128 or 256 bits, with range or overflow checks. The numbers of pieces agree with \cite{oeis}. Table~\ref{tab:proof} shows the results. For $n\ne17,21$ all multisets are excluded by the one-arc bound.
+This also holds for $9$ of the $11$ multisets for $n=17$ and for two of the three for $n=21$; the other three are excluded by the search of Section~\ref{sec:four}. By Corollary~\ref{cor:relax}, no fence has area $T$ or more.
+\end{proof}
+
+\begin{table}[ht]\centering
+\small\setlength{\tabcolsep}{4.5pt}\begin{tabular}{rrrrrrr}\toprule
+ & & largest & & \multicolumn{2}{c}{closest case} & \\\cmidrule(lr){5-6}
+$n$ & target $T$ & $F+\Delta-(T-1)$ & multisets & $F+\Delta-T$ & $V'(\lambda)$ & time (s)\\\midrule
+\tabinput{tab-proof}\bottomrule
+\end{tabular}
+\caption{Upper bounds. Column 3: the excess of the best relaxed value over the optimum. The closest case is the multiset with the smallest margin between $V'(\lambda)$ (rounded) and the value it has to exceed, among those excluded by the one-arc bound. For $n=6$, $15$ and $17$, some multisets have no path with~\eqref{eq:window} at all.
+The hexomino optimum $1597$ of \cite{paper} serves as a control. Times on an AMD Ryzen 7 7735HS with four threads for $n\le15$ and five threads for $16\le n\le20$, including the generation of all pieces and the exact search for $n=17$ and $21$. For $n=21$ and $22$ six threads were used, and other computations ran at the same time; for $n=22$ the pieces were generated in $96$ separate parts.}\label{tab:proof}
+\end{table}
+
+As a second control, the programs were run with the optimum itself as target. Then at least one multiset must \emph{not} be excluded, and this is what happens for every $n$.
+The bound $F(M)+\Delta$ exceeds the optimum by only $6.8$ to $46.3$ cells for $7\le n\le22$, although the area grows by a factor of $8\cdot10^{17}$.
+
+\subsection{Why large \texorpdfstring{$n$}{n} is not harder}\label{sec:largen}
+This small excess is the reason why the method reaches $n=22$:
+\begin{center}
+\fbox{\begin{minipage}{.86\textwidth}\centering\smallskip
+\textbf{Large $n$ is not harder.}\\[2pt]
+\emph{With many copies of each vector an almost even distribution is possible,
+and the work is dominated by generating the pieces.}\smallskip
+\end{minipage}}
+\end{center}
+The bound $F(M)$ is the area of a polygon in which every vector is spread evenly over its eight directions (Section~\ref{sec:loss}). The more copies of a vector there are, the closer whole vectors can come to this ideal.
+So the gap that the exclusion step has to close stays below $47$ cells, while the number of pieces grows from $108$ to $43\,191\,857\,688$. The lists stay short as well: they have at most $22$ entries, and only $3$ for $n=22$ (Table~\ref{tab:proof}).
+What grows is the enumeration of the free $n$-ominoes, whose number roughly quadruples from one $n$ to the next.
+
+\section{Optimal fences}\label{sec:lower}
+\begin{proof}[Proof of Theorem~\ref{thm:main}, lower bounds]
+For $7\le n\le17$ there is an explicit fence with the claimed area, which was checked cell by cell (Section~\ref{sec:verif}). For $18\le n\le22$, a program checked an arrangement of the pieces that satisfies the conditions of Theorem~\ref{thm:layout} in Appendix~\ref{app:layout}. By this theorem, a fence with the claimed area exists.
+\end{proof}
+
+The optimal heptomino fence is the one from \cite{paper}. For $n\ge8$ we search for a polygon first and lay out the pieces afterwards. The search is heuristic, but its result is checked.
+
+\paragraph{1. Useful options.} The linear bound also guides the search. An iteration that alternates between the best options for a given $L$ and a new $L$ built from them gives a nearly ideal polygon. Every option whose price
+is above a margin is discarded. The margin must cover the parity repair described in Section~\ref{sec:enum}; with a smaller margin no closed polygon exists for $n=9$, for example. The longest reference vector is not always the best one, since the ideal polygon is a rounded octagon and not a circle.
+
+\paragraph{2. Simulated annealing on counts.} A state records how many pieces of each type use each option, and how many vectors of each class point in each direction. A move changes two to four of these numbers such that the polygon stays closed and the conditions on $\sum D$ and $\sum B$
+remain valid. The exact area is updated from the counts, so the cost of a move does not depend on the number of pieces. The runs end at the optimum or a few cells below it.
+
+\paragraph{3. Exact directions.} For a fixed multiset, the best directions are computed exactly with the dynamic program of Section~\ref{sec:four}; tracing back the optimum gives the directions. This step found the last missing cells for $n=13$, $14$ and $15$, where annealing had stopped one to three cells short.
+
+\paragraph{4. Layout.} For $n\le15$, the vectors are sorted by direction, and the pieces are placed one after the other at the common attachment edges. For each vector a random unused piece with the right option is chosen; if it overlaps one of the preceding pieces, another piece or
+another reflection is tried, with backtracking if necessary. In all cases the fence has exactly the area of the polygon model.
+
+\paragraph{5. Large $n$.} For $n\ge16$ the pieces are not laid out one by one. Every piece gets a \emph{profile} that describes how far it protrudes at its two attachment lines, and a sequence of pieces is described by runs of equal option and profile.
+A local rule for neighbouring profiles guarantees that no pieces overlap and that no part of the region is cut off (Appendix~\ref{app:layout}). For $n=22$ the sequence has about $112\,000$ runs.
+For $n=16$ and $n=17$ the fences were also built explicitly from these descriptions, with $209$ and $852$ million cells.
+
+\begin{figure}[ht]\centering
+\includegraphics[width=.72\textwidth]{fig/fences-all.png}
+\caption{Reference polygons of optimal fences for $8\le n\le15$, scaled to the same box, with a dashed reference circle. The inset shows the marked area near the corner; its dots are the vertices of the polygons for $n\le11$.
+The corners become less pronounced as $n$ grows. The curves for $n=11$ and $n=12$ almost coincide in the inset.}\label{fig:fences}
+\end{figure}
+
+\section{Verification}\label{sec:verif}
+\paragraph{Fences.} The fences for $7\le n\le15$ were checked cell by cell with the verification functions of the original greedy solver \cite{paper,repo}, which were not changed. They test that each piece is connected and has $n$ cells,
+that every free $n$-omino occurs exactly once, that the fence is 4-connected, and that two methods for the enclosed areas agree: the shoelace formula along the boundary and a sweep line. Table~\ref{tab:verif} shows the results.
+For $n\ge13$ the same functions ran with memory-saving replacements for Python's dictionaries and sets; for $n\le13$ both versions gave identical results. Five deliberately damaged fences (a missing piece, a missing cell, two merged pieces, a detached piece, a duplicate) were all rejected.
+A separately written checker gives the same areas. The explicit fences for $n=16$ and $n=17$ are too large for the original program. They were checked cell by cell with a new program; for $n=16$ a second checker gives the same area, and for $n=17$ a second program confirms
+that all pieces are different and connected, that they form a closed ring and that no cells overlap. For $18\le n\le22$ there is no cell-by-cell check.
+
+\begin{table}[ht]\centering
+\small\begin{tabular}{rrrrl}\toprule
+$n$ & area (largest region) & all enclosed cells & small regions & result\\\midrule
+\tabinput{tab-verif}\bottomrule
+\end{tabular}
+\caption{Output of the original verification. Small regions are holes inside pieces and similar pockets of a few cells; they do not count for the area.}\label{tab:verif}
+\end{table}
+
+\paragraph{Upper bounds.} The upper bounds were also obtained with separately written programs. For $7\le n\le15$ these are other piece generators, other enumerations, and, in place of the one-arc bound, dynamic programs over all four arcs.
+For $16\le n\le22$ a second set of programs repeated everything from the enumeration of the pieces to the exclusion of the multisets. In all cases the lists of multisets agree.
+The formulas of Sections~\ref{sec:model}--\ref{sec:loss} were tested with exact fractions on random polygons, and the whole model was compared with exhaustive searches for thousands of small sets of pieces.
+
+\section{Formal verification in Lean}\label{sec:lean}
+Most of the argument has been formalised in Lean~4 with Mathlib. The definitions of cells, $n$-ominoes, fences, regions and area form one short file that does not mention the method; for example, the theorem for $n=12$ reads
+\[\texttt{IsGreatest \{a | }\exists\texttt{ F, IsFence 12 F }\wedge\texttt{ IsArea F a\} 14634455888}\]
+\begin{itemize}[nosep]
+\item \textbf{General theorems}, proved with the three standard axioms of Lean only: the model lemma, the sorting lemma, the linear bound, the one-arc bound, the search over four arcs, and the correctness of programs for the upper bound:
+if they return \texttt{true} for the target $T$, no $n$-omino fence has a region of $T$ or more cells ($n\le31$). For the lower bound, a cell-by-cell fence checker and a version of the layout criterion of Appendix~\ref{app:layout} ($n\le31$) are proved correct.
+\item \textbf{Complete theorems for $5\le n\le17$.} The optimum is $128$, $1597$ and the values of Table~\ref{tab:values}. For each $n$, a program for the upper bound and one for the lower bound are evaluated; for $n\ge13$ the evaluation is split into parts.
+For $n\le16$ the fence is checked cell by cell, for $n=17$ the lower bound uses the layout criterion. These evaluations use \texttt{native\_decide}, so the Lean compiler is trusted in addition to the kernel, and for $n\ge9$ also a C compiler.
+\item \textbf{Without the compiler.} For $n=5$ and $n=6$ there is a second proof in which the kernel itself carries out all evaluations. It uses only the three standard axioms.
+\end{itemize}
+The sorting lemma and the linear bound are proved as in Appendix~\ref{app:elementary}. The formal proof of the model lemma takes a different route: it considers a smallest set of pieces that still encloses the region, and uses Euler characteristics, written as sums over corners, instead of the Jordan curve theorem. So it confirms the statement of Lemma~\ref{lem:model}, not each sentence of our proof.
+The formal version of the layout criterion has a stricter condition in place of (b) and is proved with winding numbers, so it does not confirm the proof in Appendix~\ref{app:layout} either. The formal search over four arcs does not need the closing conditions.
+For $n=21$, the exclusion of the one multiset that needs this search was also evaluated in Lean. Otherwise the results for $18\le n\le22$ are not verified in Lean.
+
+\appendix
+\section{Fences without a cell-by-cell layout}\label{app:layout}
+For $n\ge18$ the lower bounds rest on the following criterion. Two programs belong to the proof: one computes a valid placement and the profile of every piece, the other checks the conditions (R1)--(R5) for the sequence of runs.
+
+\subsection{Conditions}
+The pieces form a cyclic sequence. It consists of four \emph{runs} $k=0,1,2,3$, each followed by one \emph{corner piece}. Every piece is placed with an option, and the out-edge of each piece is the in-edge of the next one. We describe run $k$ in the frame that is rotated by $k\cdot90^\circ$: the region lies above the pieces, and the reference vectors point to the right.
+The attachment edges of the pieces in a run are vertical in this frame.
+
+Consider a piece $P$ of a run, with $D=0$. Its in-edge lies on the vertical \emph{in-line} $x=x_0$ and its out-edge on the \emph{out-line} $x=x_1$, with $x_0<x_1$. The cell of $P$ at the in-edge, the \emph{in-cell}, is to the right of the in-line; its row is the \emph{in-row}. The \emph{out-cell} is to the left of the out-line; its row is the \emph{out-row}.
+The \emph{strip} of $P$ is the set of columns between the two lines.
+The piece is \emph{rising}, \emph{flat} or \emph{falling} if the out-row is above, equal to or below the in-row. Each run consists of at least one falling piece, then at least one flat piece, then at least one rising piece.
+
+A rising piece has the \emph{profile} $(s,s',f,g)$, with integers $s,s',f,g\ge0$, if the following holds (Figure~\ref{fig:profile}).
+\begin{itemize}\setlength\itemsep{1pt}
+\item[(a)] It has cells in at most $s$ columns left of the in-line, and all of them are above the in-row. It has cells in at most $s'$ columns right of the out-line, and all of them are below the out-row.
+\item[(b)] Left of the in-line, the row directly above the in-row contains no cell of the piece except possibly the cell $c$ next to the line; and if it contains $c$, then the cell above the in-cell belongs to the piece too.
+Right of the out-line, the row directly below the out-row contains no cell of the piece except possibly the cell $c'$ next to the line; and if it contains $c'$, then the cell below the out-cell belongs to the piece too.
+\item[(c)] The last $f+1$ columns of the strip contain no cell above the out-row, and the first $g+1$ columns of the strip contain no cell below the in-row.
+\end{itemize}
+The profile of a falling piece is that of its mirror image under $x\mapsto-x$, which exchanges in and out. A flat piece lies in its strip and has exactly one cell in the first and one in the last column.
+A corner piece has $D=1$. Its in-edge lies on the vertical line $x=x_0$, and its out-edge is horizontal, on a line $y=y_1$; the piece lies in the quadrant $x>x_0$, $y<y_1$. It has no cell below its in-cell in its first column and none to the right of its out-cell in its top row, and its facing part is not empty, that is, its reference vector is not $\binom{1/2}{1/2}$.
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}[scale=.56]
+\begin{scope}
+\foreach \x/\y in {0/0,1/0,2/0,2/1,3/1,4/1}{\fill[pA](\x,\y)rectangle++(1,1);\draw[black!40,thin](\x,\y)rectangle++(1,1);}
+\foreach \x/\y in {5/1,6/1,5/2,4/2,4/3,3/3,7/1,7/2,8/2}{\fill[pB](\x,\y)rectangle++(1,1);\draw[black!40,thin](\x,\y)rectangle++(1,1);}
+\draw[densely dashed,gray](0,-1.1)--(0,4.6)(5,-1.1)--(5,4.6)(9,-1.1)--(9,4.6);
+\draw[attach](0,0)--(0,1)(5,1)--(5,2)(9,2)--(9,3);
+\draw[line width=1.6pt,arcS](4,2)--(5,2);
+\node[font=\small]at(1.5,.5){$P$};\node[font=\small]at(6.5,1.5){$Q$};\node[font=\small]at(4.5,2.5){$c$};\node[font=\small]at(5.5,2.5){$d$};
+\fill(5,2)circle(2.2pt)node[anchor=north west,font=\small,inner sep=2pt]{$w$};\fill(4,2)circle(2.2pt)node[anchor=south east,font=\small,inner sep=2pt]{$w'$};\node[arcS,font=\small]at(3.7,1.72){$h$};
+\node[font=\small]at(2.5,-1.5){strip of $P$};\node[font=\small]at(7,-1.5){strip of $Q$};\node[font=\small]at(1.4,3.6){region};
+\end{scope}
+\begin{scope}[shift={(13.5,1)},scale=1.25]
+\cell{0}{0}{pA}{}\cell{-1}{0}{pA}{$b$}\cell{-1}{1}{gray!20}{$a$}\cell{0}{1}{pB}{$c$}\cell{1}{0}{pB}{}\cell{1}{1}{pB}{$d$}
+\draw[attach](1,0)--(1,1);\draw[line width=1.6pt,arcS](0,1)--(1,1);
+\fill(1,1)circle(1.8pt)(0,1)circle(1.8pt);\draw[gray](1,1)--(1.5,2.35)node[above,font=\small,black]{$w$};\draw[gray](0,1)--(-.45,2.35)node[above,font=\small,black]{$w'$};
+\node[font=\small]at(.5,.45){$p$};
+\draw[walk](-1,.93)--(-.05,.93);\draw[walk](-.07,1)--(-.07,1.95);
+\end{scope}
+\end{tikzpicture}
+\caption{Left: two consecutive rising pieces. $Q$ protrudes by $s_Q=2$ columns over $P$; the last three columns of the strip of $P$ have no cell above the out-row, so (c) holds with $f=2$ and the first inequality of (R1) is satisfied. Besides the attachment edge (red), the pieces share the exceptional edge $h$.
+Right: the cells around $h$. The boundary of the region passes from $P$ to $Q$ at $w'$; here $b\in P$.}\label{fig:profile}
+\end{figure}
+
+Let $S$ be the largest value of $s$ and $s'$ over all pieces. The conditions are:
+\begin{itemize}\setlength\itemsep{1pt}
+\item[(R1)] For consecutive rising pieces $P,Q$: $s_Q\le f_P$ and $s'_P\le g_Q$. For consecutive falling pieces $P,Q$ the same holds for the mirror images, in which $Q$ comes before $P$.
+\item[(R2)] At a line between a rising or falling piece and a flat piece or a corner piece, no piece has a cell on the other side.
+\item[(R3)] The strip of every piece of a run has at least $S+2$ columns.
+\item[(R4)] Pieces of different runs, a corner piece and a piece of a run that is not adjacent to it, and two corner pieces never have equal or 8-adjacent cells.
+\item[(R5)] The reference vectors add up to $0$ and are sorted by direction, $\sum D=4$, and every free $n$-omino occurs exactly once.
+\end{itemize}
+
+Condition (R4) is checked with bounding boxes. The horizontal extent of a piece of a run is known up to $S$ columns. For its vertical extent, let $(a,c)$ be the class of its reference vector.
+\emph{Then no cell of the piece lies more than $n-a-c$ rows above both attachment rows, or below both.} Indeed, the piece meets the $a$ columns of its strip. If it has a cell $h$ rows above both the in-row and the out-row, it meets at least $c+1+h$ rows. A 4-connected set that meets $a$ columns and $c+1+h$ rows has at least $a+c+h$ cells
+(if we build the set cell by cell such that it is always connected, each new cell meets at most one new column or one new row, but not both). So $n\ge a+c+h$.
+
+\subsection{Disjointness}
+Let $r$ be the row of the common attachment edge $e$ of two consecutive pieces $P$ and $Q$ of a run. We number the columns relative to the line of $e$: column $-1$ is the last one before the line and column $0$ the first one after it.
+
+\begin{lemma}\label{lay:pair} Consecutive pieces $P,Q$ are disjoint. If $P$ and $Q$ are rising, the only edges that they can share are
+\begin{itemize}[nosep]
+\item the attachment edge $e$,
+\item the horizontal edge $h$ that ends at the upper end point $w$ of $e$ and lies to the left of the line; then the cell $c$ above $h$ belongs to $Q$, and so does the cell $d$ to the right of $c$;
+\item the horizontal edge $h'$ that ends at the lower end point of $e$ and lies to the right of the line; then the cell $c'$ below $h'$ belongs to $P$, and so does the cell to the left of $c'$.
+\end{itemize}
+If $P$ and $Q$ are falling, the mirrored statement holds. In all other cases, $e$ is the only common edge.\end{lemma}
+\begin{proof} Let $P,Q$ be rising.
+
+\emph{Cells in columns $\le-1$.} By (a), a cell of $Q$ in such a column lies in one of the columns $-s_Q,\dots,-1$ and in a row $>r$. By (R1), $s_Q\le f_P$, and by (R3) the columns $-s_Q-1,\dots,-1$ belong to the strip of $P$. So (c) implies that $P$ has only cells in rows $\le r$ in these columns.
+Hence $P$ and $Q$ have no common cell in the columns $\le-1$. If a cell of $Q$ and a cell of $P$ in these columns share an edge, then the first one is in row $r+1$, directly above the second one in row $r$. By (b), the cell of $Q$ is $c$, in column $-1$, and $d\in Q$. The common edge is $h$.
+
+\emph{Cells in columns $\ge0$.} The rotation by $180^\circ$ exchanges the roles of $P$ and $Q$, of (a), (b), (c) for in and out, and of the two inequalities in (R1). So the same argument gives the statement about $h'$.
+
+\emph{Cells on different sides.} A cell of $P$ in a column $\ge0$ is in a row $<r$, and a cell of $Q$ in a column $\le-1$ is in a row $>r$; they are different and not adjacent. A cell of $P$ in column $-1$ is in a row $\le r$, and a cell of $Q$ in column $0$ is in a row $\ge r$, by (c). So they share an edge only if both are in row $r$, and this edge is $e$.
+
+For two falling pieces we use the mirror image. In the remaining cases one of the two pieces is a flat piece or a corner piece. If the other one is rising or falling, no piece has a cell on the other side of the line by (R2); for two flat pieces this holds by definition. So a common edge lies on the line, between a cell in column $-1$ and a cell in column $0$.
+A flat piece has only the row $r$ next to the line, so $e$ is the only common edge. If a rising piece $P$ is followed by a corner piece $Q$, then $P$ has only rows $\le r$ in column $-1$ by (c), and $Q$ has only rows $\ge r$ in column $0$.
+If a corner piece $P$ is followed by a falling piece $Q$, then in the frame of the run of $Q$, $P$ has no cell below its out-cell in column $-1$ by definition, and $Q$ has only rows $\le r$ in column $0$ by the mirror image of (c). Again only $e$ is possible.\end{proof}
+
+\begin{lemma}\label{lay:far} Any two pieces that are not consecutive in the cyclic sequence are disjoint and have no 8-adjacent cells.\end{lemma}
+\begin{proof} For pieces of different runs, for two corner pieces, and for a corner piece and a run that is not adjacent to it, this is (R4). We consider the remaining cases in the frame of the run. The columns of two 8-adjacent or equal cells differ by at most~$1$.
+
+\emph{Two rising pieces}, $P$ before $Q$. Let the out-line of $P$ be $x=\alpha$, the in-line of $Q$ be $x=\beta$, and let column $x$ denote the column between $x$ and $x+1$. By (R3), $\beta-\alpha\ge S+2$. Suppose that $p\in P$ and $q\in Q$ are equal or 8-adjacent.
+The columns of $Q$ are at least $\beta-S\ge\alpha+2$. So the column of $p$ is at least $\alpha+1$, and $p$ lies to the right of the out-line of $P$. The columns of $P$ are at most $\alpha+S-1\le\beta-3$. So the column of $q$ is at most $\beta-2$, and $q$ lies to the left of the in-line of $Q$.
+By (a), $p$ is below the out-row of $P$ and $q$ is above the in-row of $Q$. All pieces between them are rising, so the in-row of $Q$ is not below the out-row of $P$. Hence the rows of $p$ and $q$ differ by at least $2$, a contradiction. For two falling pieces we use the mirror image.
+
+\emph{Flat pieces.} Let $x=\alpha$ be the in-line of the first flat piece and $x=\beta$ the out-line of the last one. The last falling piece has no cell to the right of $\alpha$ by (R2). The out-line of any other falling piece is at most $\alpha-S-2$, so its columns are at most $\alpha-3$. In the same way, the columns of the first rising piece are at least $\beta$, and those of the other rising pieces at least $\beta+2$.
+Flat pieces lie in their strips, which have at least $2$ columns. So the columns of two pieces that are not consecutive differ by at least $3$ if one of them is flat, or if one is falling and the other one is rising.
+
+\emph{A corner piece and a piece of the following run} that is not its first piece. The corner piece lies to the left of the first in-line $x=\alpha$ of the run. The in-line of the other piece is at least $\alpha+S+2$, so its columns are at least $\alpha+2$. For a corner piece at the end of a run we argue in the same way.\end{proof}
+
+\subsection{The region}
+\begin{theorem}\label{thm:layout} An arrangement that satisfies (R1)--(R5) is a fence that uses every free $n$-omino once, and it has a region with exactly $\area(K)+\sum\Delta$ cells, where $K$ is the convex polygon of the reference vectors.\end{theorem}
+\begin{proof} By Lemmas~\ref{lay:pair} and~\ref{lay:far} the pieces are disjoint. Consecutive pieces share their attachment edge, so the union $\Fo$ is 4-connected. By (R5) every free $n$-omino occurs once. So the arrangement is a fence.
+
+We show that the facing parts of the pieces, after a small modification, form a boundary walk in the sense of Section~\ref{sec:walk}. For this purpose we direct every edge between a fence cell and a free cell such that the free cell lies on the left, and apply the rule \eqref{eq:rule} to the set of all free cells:
+at a vertex with $p\in\Fo$ and $\ell\notin\Fo$, we turn right if $q\notin\Fo$, go straight on if $q\in\Fo$, $r\notin\Fo$, and turn left if $q,r\in\Fo$. We call this the \emph{$\Fo$-rule}. The outer boundary of a single piece $P$ follows the same rule with $P$ in place of $\Fo$, the \emph{$P$-rule}.
+
+\step{Exceptional edges.} The edge $h$ of Lemma~\ref{lay:pair}, for rising $P,Q$, belongs to the facing part of $P$ and, in the opposite direction, to that of $Q$. Indeed, the outer boundary of $P$ arrives along $h$ at $w$, with the out-cell of $P$ on its right. The cell ahead on the right is the in-cell of $Q$, so the boundary turns right into the out-edge $e$.
+Thus $h$ is the last edge before the out-edge. (It is not the in-edge, because $h$ is horizontal.) The outer boundary of $Q$ arrives at $w$ along its in-edge, directed upwards. The cell ahead on the right is $d\in Q$ and the cell ahead on the left is $c\in Q$, so it turns left into $h$, directed to the left.
+So $h$ is the first edge after the in-edge.
+
+The edge $h'$ does not belong to a facing part. The outer boundary of $P$ passes the out-edge $e$ downwards. At the lower end point, the cells ahead belong to $P$ by (b), so it turns left into $h'$. So $h'$ is the first edge \emph{after} the out-edge and lies on the part of the outer boundary from the out-edge to the in-edge.
+In the same way, the outer boundary of $Q$ passes $h'$ immediately before its in-edge. For falling pieces the same statements hold for the mirror images, since a reflection together with a reversal of all directions preserves the rules.
+
+\step{The closed path $\Gamma$.} We concatenate the facing parts of all pieces in cyclic order. This is a closed path, since the facing part of a piece ends at the inner end point $w$ of the out-edge, where the next facing part begins. Then we delete every exceptional edge $h$ together with the same edge in the opposite direction, which follows immediately. We obtain a closed path $\Gamma$.
+We claim that \emph{every edge of $\Gamma$ has a fence cell on its right and a free cell on its left, and its successor in $\Gamma$ is given by the $\Fo$-rule}.
+
+The right side is clear. Let $\ell$ be the cell on the left of an edge of $\Gamma$ in the facing part of $P$. Then $\ell\notin P$. If $\ell$ belonged to another piece $Q$, the edge would be shared by $P$ and $Q$. By Lemma~\ref{lay:far}, $P$ and $Q$ would be consecutive, and by Lemma~\ref{lay:pair}, the edge would be an attachment edge, which does not belong to a facing part, or an exceptional edge,
+which either does not belong to a facing part or has been deleted. So $\ell$ is free. For the successor there are three cases.
+
+\emph{(i) Two consecutive edges of the same facing part.} The successor is given by the $P$-rule, with $p\in P$. If $q\notin P$, the next edge has $p$ on the right and $q$ on the left; as an edge of $\Gamma$ it has a free cell on the left, so $q\notin\Fo$, and the $\Fo$-rule agrees.
+If $q\in P$ and $r\notin P$, the next edge has $r$ on the left, so $r\notin\Fo$, and the $\Fo$-rule agrees. If $q,r\in P$, both rules say ``turn left''.
+
+\emph{(ii) From a piece $P$ to the next piece $Q$, without an exceptional edge at $w$.} Let $e$ be the common attachment edge. In a frame in which $e$ is vertical with $w$ as its upper end point, let $p\in P$ and $q\in Q$ be the cells on the left and on the right of $e$, $A$ the cell above $p$, and $B$ the cell above $q$.
+We have $A\notin Q$ and $B\notin P$; otherwise $P$ and $Q$ would share an edge that ends at $w$ and is not $e$, and by Lemma~\ref{lay:pair} (or its mirror image) this would be an exceptional edge at $w$. $A$ and $B$ do not belong to a third piece $Z$ either. Such a cell would be 8-adjacent to $p$ and to $q$, so by Lemma~\ref{lay:far} $Z$ would be consecutive to both $P$ and $Q$,
+which is impossible in a cyclic sequence of more than three pieces. Finally, $A\in P$ and $B\in Q$ do not hold at the same time, since then $P$ and $Q$ would share the vertical edge between $A$ and $B$. So there are three possibilities.
+\begin{itemize}[nosep]
+\item $A,B$ free. The facing part of $P$ arrives at $w$ along the top of $p$, and that of $Q$ leaves along the top of $q$. The $\Fo$-rule goes straight on, since $q\in\Fo$ and $B\notin\Fo$.
+\item $A\in P$, $B$ free. The facing part of $P$ arrives downwards along the right side of $A$, with $B$ on its left, and that of $Q$ leaves along the top of $q$. For the $\Fo$-rule, the cells ahead are $p$ (right) and $q$ (left). Both belong to $\Fo$, so it turns left into the top of $q$.
+\item $A$ free, $B\in Q$. The facing part of $P$ arrives along the top of $p$, and that of $Q$ leaves upwards along the left side of $B$. The cells ahead are $q$ and $B$, both in $\Fo$, so the $\Fo$-rule turns left.
+\end{itemize}
+Here we used that no facing part is empty, so the edge before the out-edge of $P$ and the edge after the in-edge of $Q$ belong to the facing parts. For corner pieces this is part of the definition. For a piece of a run it holds because its attachment edges lie on two vertical lines at distance at least $2$.
+
+\emph{(iii) At an exceptional edge $h$.} Let $P,Q$ be rising, let $p$ be the out-cell of $P$, and let $w'$ be the left end point of $h$. Let $b$ be the cell to the left of $p$ and $a$ the cell above $b$, so $a$ is to the left of $c$ (Figure~\ref{fig:profile}, right).
+The cell $a$ is free: it is not in $Q$ by (b); it is not in $P$, since $s_Q\ge1$ and by (c) and (R1) $P$ has no cell above the out-row in the last two columns of its strip; and it is not in a third piece, because it is 8-adjacent to $p\in P$ and to $c\in Q$. In the same way, $b$ belongs to $P$ or is free: it is not in $Q$ by (a).
+In the facing part of $Q$, the edge $h$ is directed to the left and arrives at $w'$ with $c$ on its right. The cell ahead on the right is $a\notin Q$, so the boundary of $Q$ turns right and continues upwards along the left side of $c$.
+\begin{itemize}[nosep]
+\item If $b\in P$, the edge of $P$ before $h$ is the top of $b$. In $\Gamma$ it is followed by the left side of $c$. The cells ahead at $w'$ are $p$ (right) and $c$ (left), both in $\Fo$, so the $\Fo$-rule turns left. This is the same edge.
+\item If $b$ is free, the edge of $P$ before $h$ is the left side of $p$, directed upwards. (It is not the in-edge, since the strip has more than one column.) In $\Gamma$ it is followed by the left side of $c$. The cells ahead are $c\in\Fo$ (right) and $a\notin\Fo$ (left), so the $\Fo$-rule goes straight on. This is the same edge.
+\end{itemize}
+The mirror images give the case of falling pieces. This proves the claim.
+
+\step{Conclusion.} By the claim, $\Gamma$ follows a cycle of the $\Fo$-rule. The edges of $\Gamma$ are pairwise different, since the cell on the right determines the piece, and the facing part of a piece contains each edge once. So $\Gamma$ runs through this cycle exactly once.
+The free cells on the left of consecutive edges are equal or 8-adjacent. Therefore they all belong to the same 8-connected component $R$ of the set of free cells. For edges of $R$, the rule \eqref{eq:rule} with $X=R$ and the $\Fo$-rule agree, because all cells at a vertex are mutually 8-adjacent. So $\Gamma$ is a boundary walk of $R$.
+As in Step 1 of the proof of Lemma~\ref{lem:model}, $\Z^2\setminus R$ is 4-connected. By Lemma~\ref{lem:walk}, $\Gamma$ is the only boundary walk of $R$.
+
+We compute its turning number. Step 5 of the proof of Lemma~\ref{lem:model} shows that at every junction without an exceptional edge, the contribution to $\sum D$ is the turn of $\Gamma$; the three possibilities in (ii) give $-1+2-1=0$, $0+2-1=1$ and $-1+2+0=1$.
+At an exceptional edge, we add the turns from the edge before $h$ to the edge after $h$: $0+(-1)+2+1+(-1)=1$ if $b\in P$ and $-1+(-1)+2+1+(-1)=0$ if $b$ is free, which again is the turn of $\Gamma$. So the turning number of $\Gamma$ is $\sum D=4$.
+By Lemma~\ref{lem:walk}, $R$ is finite, so it is a region, and $|R|$ is the signed area of $\Gamma$. Deleting an edge together with its reverse does not change the signed area.
+So $|R|$ is the signed area of the concatenated facing parts, which is $\area(K)+\sum\Delta$ by the computation in Step 5.\end{proof}
+
+\begin{remark} The second requirement in (b) cannot be omitted. Let $Q$ have the cells $(0,0)$, $(1,0)$, $(1,1)$, $(1,2)$, $(0,2)$, $(-1,2)$, $(-1,1)$, $(2,2)$ with in-cell $(0,0)$. Then the free cell $(0,1)$ is connected to the region only through the vertex between $(0,0)$ and $(-1,1)$,
+and the out-cell of the previous piece closes this passage. The region would be one cell smaller than $\area(K)+\sum\Delta$.\end{remark}
+\begin{remark} The criterion was tested on real pieces with a flood fill: all $3.6$ million allowed pairs for $n=8$, random chains for $n\le10$, and random closed fences with all pieces for $8\le n\le11$. For $n=16$ and $17$ the explicit fences have exactly the predicted areas.\end{remark}
+
+\section{Elementary proofs without the Brunn--Minkowski inequality}\label{app:elementary}
+The inequality \eqref{eq:bm} was used three times: for the sorting lemma, for the symmetrisation lemma and for the linear bound. Here are second proofs that use only determinants and quadratic forms. The formal proofs of Section~\ref{sec:lean} follow these lines.
+
+\subsection{Sorting: exchanging blocks}
+\begin{proof}[Second proof of Lemma~\ref{lem:sort}]
+For an order $(v_1,\dots,v_k)$ let \[A=2\area(v_1,\dots,v_k)=\sum_{i<j}\det(v_i,v_j).\] A cyclic shift does not change the closed polygon and its area. We choose an order with maximal $A$.
+Consider two consecutive blocks of this cyclic order with sums $x$ and $y$. If we exchange them, $A$ changes by $-2\det(x,y)$. By maximality,
+\begin{equation}\label{eq:blocks}
+\det(x,y)\ge0\quad\text{for the sums $x,y$ of any two consecutive blocks.}
+\end{equation}
+Let $H^+$ be the set of vectors with direction $\theta\in[0,\pi)$ and $H^-$ the set of vectors with $\theta\in[\pi,2\pi)$. A nonzero vector $\binom xy$ is in $H^+$ if and only if $y>0$, or $y=0$ and $x>0$. We order the points of the plane by $y$ and, for equal $y$, by $x$; then $u\in H^+$ means $u>0$.
+We number the vectors such that the closed polygon starts in its smallest vertex $P_0$.
+
+\emph{Claim: if some $w\in H^-$ is immediately followed by some $u\in H^+$ in the order $v_1,\dots,v_k$, then $\det(w,u)=0$.}
+Let $x$ be the sum of all vectors before $w$ and $z=x+w$. The points $P_0+x$ and $P_0+z$ are vertices, so $x\ge0$ and $z\ge0$; as $w<0$, we even have $x>0$. By \eqref{eq:blocks}, $\det(x,w)\ge0$ and $\det(w,u)\ge0$. Together with $\theta_x,\theta_u\in[0,\pi)$ and $\theta_w\in[\pi,2\pi)$ this means
+\begin{equation}\label{eq:angles}
+\theta_w-\theta_x\le\pi\quad\text{and}\quad\theta_w-\theta_u\ge\pi,\qquad\text{hence}\quad\theta_u\le\theta_w-\pi\le\theta_x .
+\end{equation}
+If $z\ne0$, then \eqref{eq:blocks} gives $\det(x,z)=\det(x,w)\ge0$ and $\det(z,u)\ge0$, so $\theta_x\le\theta_z\le\theta_u$. If $z=0$, the vectors after $u$ have the sum $-u$, and since they are followed cyclically by the block with sum $x$, \eqref{eq:blocks} gives $\det(-u,x)\ge0$, that is, $\theta_x\le\theta_u$.
+In both cases all inequalities in \eqref{eq:angles} are equalities, so $w$ and $u$ are parallel. This proves the claim.
+
+By the claim, we may exchange $w$ and $u$ without changing $A$, so the new order is maximal as well. The only new vertex is $P_0+x+u>P_0$, so $P_0$ is still the smallest vertex. Repeating this, we reach a maximal order in which all vectors of $H^+$ come before all vectors of $H^-$.
+Let $S$ be the sum of the vectors in $H^+$; the vectors in $H^-$ have the sum $-S$. Then
+\begin{align*}A&=\sum_{\substack{i<j\\v_i,v_j\in H^+}}\det(v_i,v_j)+\sum_{\substack{i<j\\v_i,v_j\in H^-}}\det(v_i,v_j)+\det(S,-S)\\
+&\le\sum_{\{v,v'\}\subset H^+}|\det(v,v')|+\sum_{\{v,v'\}\subset H^-}|\det(v,v')| .\end{align*}
+For the sorted order, which also starts with $H^+$, we have equality, because $\det(v,v')\ge0$ whenever $\theta_v\le\theta_{v'}$ in the same half. So the right side is $2\area(K)$.
+\end{proof}
+
+
+\subsection{Symmetrisation: a consequence of the loss identity}
+\begin{proof}[Second proof of $\area(K)\le F(M)$] In the loss identity (Lemma~\ref{lem:loss}) all summands on the right are nonnegative. Its proof uses only the definition of $F(M)$ and Lemma~\ref{lem:F}, but not Lemma~\ref{cor:sym}.\end{proof}
+
+\subsection{The linear bound: a quadratic form}
+\begin{proof}[Second proof of Lemma~\ref{lem:lin}]
+We allow real multiplicities. For functions $\mu,\nu$ on the finite set of classes in $M\cup L$, let $q(\mu,\nu)=\sum_{v,w}\mu_v\nu_w\varphi(v,w)$ and $q(\mu)=q(\mu,\mu)$. This is a symmetric bilinear form, and for the multiplicity functions of $M$ and $L$, which we denote by the same letters,
+\[q(M)=16F(M),\qquad q(M,L)=G,\qquad q(L)=H .\]
+The calculation in Lemma~\ref{lem:F} holds for all real multiplicities: $q(\mu)=2X(\mu)^2-\sum_j(s_{j+1}-s_j)X_j(\mu)^2$, where $X_j(\mu)$ and $X(\mu)$ are linear in $\mu$. In particular, $q(\mu)\le0$ if $X(\mu)=0$.
+Let $\tau=X(M)/X(L)$. Then $X(M-\tau L)=0$, so
+\[q(M)-2\tau\,q(M,L)+\tau^2q(L)=q(M-\tau L)\le0 .\]
+The quadratic polynomial $\tau\mapsto q(L)\tau^2-2q(M,L)\tau+q(M)$ has the positive leading coefficient $H$ and takes a value $\le0$. So its discriminant is nonnegative: $q(M)q(L)\le q(M,L)^2$. This is the first claim; the second one follows as before.
+\end{proof}
+
+\begin{thebibliography}{9}\small
+\bibitem{paper} A.~Langlois-R\'emillard, M.~N.~M\"u\ss ig, H.~Podhaisky, E.~Rold\'an, G.~Rote, M.~Br\"omme, M.~Norden, M.~Prietzel, D.~Yu, M.~Lyader:
+\emph{Optimal Polyomino Fences}, 2026. \url{https://arxiv.org/abs/2611.16883}
+\bibitem{repo} Companion repository of \cite{paper}, folder \texttt{Second Paper/Larger-Fences}, program \texttt{best-fence-greedy.py}.
+\bibitem{oeis} OEIS, sequence A000105 (number of free polyominoes with $n$ cells), \url{https://oeis.org/A000105}.
+\bibitem{gardner} R.~J.~Gardner: The Brunn--Minkowski inequality. \emph{Bulletin of the American Mathematical Society} 39 (2002), 355--405.
+\bibitem{redelmeier} D.~H.~Redelmeier: Counting polyominoes: yet another attack. \emph{Discrete Mathematics} 36 (1981), 191--203.
+\end{thebibliography}
+\end{document}

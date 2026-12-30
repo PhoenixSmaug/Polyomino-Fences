@@ -1,0 +1,493 @@
+\documentclass[11pt,a4paper,dvipsnames]{article}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{array,booktabs,graphicx,caption,enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning,decorations.pathreplacing}
+\usepackage[colorlinks,allcolors=MidnightBlue]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\DeclareMathOperator{\area}{area}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\R}{\mathbb R}
+\newcommand{\vv}[2]{\binom{#1}{#2}}
+\newcommand{\Fo}{\Phi}
+\newcommand{\inn}{\mathrm{in}}
+\newcommand{\out}{\mathrm{out}}
+\newcommand{\tL}{\textsf{L}}\newcommand{\tS}{\textsf{S}}\newcommand{\tR}{\textsf{R}}
+\newcommand{\half}{\tfrac12}
+\definecolor{pA}{HTML}{8DB4E2}\definecolor{pB}{HTML}{F6B26B}\definecolor{pC}{HTML}{93C47D}
+\definecolor{pD}{HTML}{E6A0C4}\definecolor{pE}{HTML}{B4A7D6}\definecolor{pF}{HTML}{FFD966}
+\definecolor{arcE}{HTML}{1F77B4}\definecolor{arcN}{HTML}{D62728}\definecolor{arcW}{HTML}{2CA02C}\definecolor{arcS}{HTML}{9467BD}
+\tikzset{region/.style={fill=gray!14,draw=gray!14,line width=.3pt},outline/.style={line width=.5pt,black!75},attach/.style={line width=1.5pt,red!80!black},
+ refvec/.style={-{Stealth[length=4.5pt]},line width=.9pt,blue!70!black},vec/.style={-{Stealth[length=5pt]},line width=.9pt},
+ midline/.style={line width=.9pt,black!65,densely dashed}}
+\newcommand{\cell}[4]{\fill[#3](#1,#2)rectangle++(1,1);\draw[black!40,thin](#1,#2)rectangle++(1,1);\node[font=\small]at(#1+.5,#2+.5){#4};}
+\makeatletter\newcommand\tabinput[1]{\@@input #1.tex }\makeatother
+
+\title{The optimal hexomino fence: a proof by hand}
+\author{Claude Opus 5.6}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+The $35$ free hexominoes can be arranged to a fence that encloses $1597$ cells. We prove that $1598$ cells are impossible. The proof can be checked with pencil and paper; no computer enumeration is needed.
+As in the proof for the pentominoes, the picture is turned by $45^\circ$, the fence becomes a convex polygon in a box, and the box is larger than the polygon by four corners. The new ingredient is an exact formula for the area of a corner as a sum of squares. It leads to a lower bound with one integral or half-integral term per hexomino. Every hexomino then has a score, and the $35$ best scores are added.
+\end{abstract}
+
+\section{Result}
+A \emph{cell} is a unit square of the grid $\Z^2$. Two cells are \emph{4-adjacent} if they share an edge and \emph{8-adjacent} if they share an edge or a vertex. A \emph{hexomino} is a 4-connected set of six cells. Up to translations, rotations and reflections there are $35$ of them (Figure~\ref{fig:pieces}).
+A \emph{fence} uses each of the $35$ exactly once, without overlap, such that the union $\Fo$ of the pieces is 4-connected. The cells outside $\Fo$ are free. Their finite 8-connected components are the \emph{regions} of the fence, and its \emph{area} is the number of cells of the largest region.
+
+\begin{theorem}\label{thm:main} The largest area of a hexomino fence is $1597$.\end{theorem}
+
+Figure~\ref{fig:fence} shows a fence with area $1597$. The rows of its region have, from top to bottom,
+\begin{center}\small $14,\allowbreak 19,\allowbreak 28,\allowbreak 29,\allowbreak 33,\allowbreak 35,\allowbreak 36,\allowbreak 37,\allowbreak 39,\allowbreak 40,\allowbreak 40,\allowbreak 41,\allowbreak 41,\allowbreak 42,\allowbreak 42,\allowbreak 43,\allowbreak 44,\allowbreak 44,\allowbreak 44,\allowbreak 44,\allowbreak 43,\allowbreak 44,\allowbreak 44,\allowbreak 44,\allowbreak 44,\allowbreak 43,\allowbreak 43,\allowbreak 42,\allowbreak 41,\allowbreak 42,\allowbreak 42,\allowbreak 39,\allowbreak 39,\allowbreak 39,\allowbreak 38,\allowbreak 38,\allowbreak 37,\allowbreak 35,\allowbreak 33,\allowbreak 32,\allowbreak 28,\allowbreak 20,\allowbreak 12$\end{center}
+cells. It remains to show that there is no fence with $1598$ or more cells.
+
+\begin{figure}[ht]\centering
+\begin{minipage}[c]{.55\textwidth}\centering
+\begin{tikzpicture}[scale=.178]\input{fig/fence}\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[c]{.42\textwidth}\centering
+\begin{tikzpicture}[scale=.095]\input{fig/box}\end{tikzpicture}
+\end{minipage}
+\caption{Left: a fence with area $1597$. Red: the edges between consecutive pieces. Each piece is replaced by the vector between the midpoints of its two red edges. In cyclic order (clockwise, from the top) the pieces have the numbers 12, 14, 22, 9, 28, 8, 21, 2, 30, 4, 18, 34, 24, 26, 32, 35, 19, 11, 31, 17, 13, 6, 25, 10, 23, 20, 1, 3, 15, 7, 27, 5, 33, 16, 29 of Figure~\ref{fig:pieces}. Right: the convex polygon formed by the $35$ vectors, turned by $45^\circ$ and enlarged by the factor $\sqrt2$.
+It is its bounding box, with $68\cdot68=4624$ unit squares, minus the four coloured corners, which have the areas $331,320\half,333,313\half$.}\label{fig:fence}
+\end{figure}
+
+\paragraph{What is quoted.} We use one result of \cite{fences} without its proof, the \emph{model lemma} (Lemma~\ref{lem:model}). It replaces the pieces of a fence by vectors. Everything else is proved here. The method is that of \cite{five}, but this text is self-contained.
+
+\paragraph{The idea.} Let $R$ be the region of a fence of maximum area. The model lemma gives $|R|=\area(\text{polygon})+\sum\Delta_i$, with one vector $v_i$ and one correction $\Delta_i$ for each piece. We proceed in four steps.
+\begin{enumerate}[nosep,leftmargin=*]
+\item The polygon has at most the area of the convex polygon $K$ with the same vectors (Section~\ref{sec:sort}).
+\item After the turn, $2\area(K)$ is the area of a box minus four corners. The area of a corner is a sum of squares of integers with positive weights. This gives a lower bound that is linear in the vectors (Section~\ref{sec:box}).
+\item A way through a hexomino is a path of at most six cells, and in each cell it turns left, goes straight on or turns right. This gives the possible vectors and corrections (Section~\ref{sec:words}).
+\item Each piece gets a score, and $2|R|$ is at most the sum of the scores plus a number that depends only on the box. The best scores are found in Section~\ref{sec:scores}. They give $2|R|\le3195\half$, so $|R|\le1597$ (Section~\ref{sec:end}).
+\end{enumerate}
+
+\section{From fences to vectors}\label{sec:model}
+A hexomino $P$ has no holes, and its boundary does not touch itself (Lemma~\ref{lem:disc}). So its boundary is a closed curve of unit edges. We traverse it clockwise, with $P$ on the right-hand side.
+
+\begin{definition}\label{def:option}
+An \emph{option} of a hexomino $P$ is an ordered pair of different edges $f_\inn,f_\out$ of its boundary. The boundary edges after $f_\inn$ and before $f_\out$ form the \emph{facing part}, which may be empty.
+Let $m_\inn$ and $m_\out$ be the midpoints of $f_\inn$ and $f_\out$, let $s$ be the end point of $f_\inn$ and $t$ the starting point of $f_\out$. We define
+\begin{itemize}[nosep]
+\item the \emph{reference vector} $v=m_\out-m_\inn$,
+\item the \emph{correction} $\Delta$, the signed area of the closed path $m_\inn\to s\to(\text{facing part})\to t\to m_\out\to m_\inn$, where counterclockwise is positive,
+\item the \emph{rotation} $D=2+(\text{left turns}-\text{right turns})$, counted at the vertices between $f_\inn$ and $f_\out$.
+\end{itemize}
+For a piece that is not used we add the \emph{null option} $v=0$, $\Delta=D=0$.
+\end{definition}
+The edges $f_\inn$ and $f_\out$ are those that $P$ shares with the piece before and after it, and the region lies along the facing part.
+
+\begin{lemma}[model lemma, {\cite[Lemma~4]{fences}}]\label{lem:model}
+Consider a hexomino fence of maximum area whose largest region $R$ has more than $4\cdot6^2=144$ cells. Then every piece can be assigned an option such that the reference vectors $v_1,v_2,\dots$ of the pieces used, in a suitable order, satisfy
+\[|R|=\area(v_1,v_2,\dots)+\sum_i\Delta_i,\qquad\sum_iv_i=0,\qquad\sum_iD_i=4,\]
+where $\area(v_1,v_2,\dots)=\frac12\sum_{i<j}\det(v_i,v_j)$ is the signed area of the closed polygon with these edges.
+\end{lemma}
+The lemma in \cite{fences} is for $n$-ominoes and also contains a parity condition, which we do not need. It allows any two different edges of the outer boundary as $f_\inn$ and $f_\out$, so in the following all options have to be considered.
+
+If there is a fence with $1598$ or more cells, then a fence of maximum area also has more than $144$ cells. (The maximum exists: a region is surrounded by at most $210$ fence cells, so its size is bounded.) So it suffices to show $|R|\le1597$ for the region in Lemma~\ref{lem:model}.
+
+\section{Convex position is best}\label{sec:sort}
+\begin{lemma}\label{lem:sort}
+Let $v_1,\dots,v_k$ be nonzero vectors with sum $0$ that are not all parallel, and let $K$ be the convex polygon whose edges, traversed counterclockwise, are the vectors $v_1,\dots,v_k$ sorted by direction. Then $\area(v_1,\dots,v_k)\le\area(K)$.
+\end{lemma}
+\begin{proof}
+A cyclic shift of the order does not change the closed polygon and its area. Choose an order in which $\area(v_1,\dots,v_k)$ is as large as possible; this maximum is at least $\area(K)>0$. If we exchange two consecutive blocks with the sums $x$ and $y$, then $2\area(v_1,\dots,v_k)$ changes by $-2\det(x,y)$. So $\det(x,y)\ge0$ for any two consecutive blocks of the cyclic order.
+
+Take for the first block a single vector $v_i$, and for the second one the vectors that follow it, up to an arbitrary place. The inequality says that no vertex of the polygon lies to the right of the line through the edge $v_i$. Let $C$ be the convex hull of the polygon. As this holds for each $i$, every edge $v_i$ lies on the boundary of $C$ and has $C$ on its left.
+The next edge starts where $v_i$ ends and has the same property. Hence the closed polygon runs counterclockwise around $C$, without ever turning back, a certain number $w\ge1$ of times. Its signed area is $w\area(C)$. In each direction, the vectors have together $w$ times the length of the side of $C$ in this direction, so $K$ is a copy of $C$ enlarged by the factor $w$. Therefore the maximum is $w\area(C)\le w^2\area(C)=\area(K)$.
+\end{proof}
+
+\section{The box and its four corners}\label{sec:box}
+\subsection{Turning the picture}
+We use the coordinates $P=x-y$ and $Q=x+y$. The map $\vv xy\mapsto\vv{x-y}{x+y}$ is a rotation by $45^\circ$ and an enlargement by the factor $\sqrt2$, so it doubles all areas. For a vector $v=\vv xy$ let
+\[q=|x|+|y|,\qquad p=\bigl||x|-|y|\bigr|,\qquad\text{so}\quad 0\le p\le q,\quad\max(|x|,|y|)=\tfrac{p+q}2 .\]
+The two numbers $|x-y|$ and $|x+y|$ are $p$ and $q$ in some order. We call $(p,q)$ the \emph{type} of $v$. For reference vectors $p$ and $q$ are integers: if $f_\inn$ and $f_\out$ are parallel, $x$ and $y$ are integers, otherwise both are integers plus $\half$. Section~\ref{sec:words} shows $q\le6$, see \eqref{eq:kq}.
+
+Let $K$ be the convex polygon of Lemma~\ref{lem:sort} for the reference vectors, and let $K'$ be its image in the $(P,Q)$-plane. Let $B$ be the bounding box of $K'$, with the side lengths $L_P$ and $L_Q$, and let $C_1,\dots,C_4$ be the areas of the four parts of $B\setminus K'$ in the corners of $B$. Then
+\begin{equation}\label{eq:box}
+2\area(K)=\area(K')=L_P\,L_Q-(C_1+C_2+C_3+C_4).
+\end{equation}
+The boundary of $K'$ crosses the width of $B$ twice and the height of $B$ twice. So $2L_P$ is the sum of all $|x-y|$, $2L_Q$ is the sum of all $|x+y|$, and
+\begin{equation}\label{eq:m}
+m:=L_P+L_Q=\sum_i\frac{p_i+q_i}2=\sum_i\max(|x_i|,|y_i|).
+\end{equation}
+$L_P$ and $L_Q$ are integers, because all vectors have integer coordinates in the $(P,Q)$-plane. Hence $L_PL_Q\le\frac{m^2}4$, and $L_PL_Q\le\frac{m^2-1}4$ if $m$ is odd.
+
+\subsection{The area of a corner is a sum of squares}
+Every edge of $K'$ with $p>0$ belongs to exactly one corner, and edges with $p=0$ lie on the boundary of $B$. Consider the lower right corner, where both coordinates of the edges are positive; the other corners arise from it by rotations. Let the edges in this corner be $\vv{a_1}{b_1},\vv{a_2}{b_2},\dots$ from left to right. As $K'$ is convex, their slopes $b_i/a_i$ do not decrease. The corner consists of right triangles and rectangles (Figure~\ref{fig:corner}):
+\begin{equation}\label{eq:corner}
+C=\half\sum_i a_ib_i+\sum_{i<j}a_jb_i .
+\end{equation}
+
+\begin{figure}[ht]\centering
+\begin{tikzpicture}[scale=.5]
+\draw[black!50](-1.5,0)--(10,0)--(10,10);
+\foreach \a/\b/\c/\d in {0/0/4/2,4/2/7/5,7/5/10/10}{\fill[arcE!30](\a,\b)--(\c,\b)--(\c,\d)--cycle;}
+\foreach \a/\b/\c/\d/\t in {4/0/7/2/$3\cdot2$,7/0/10/2/$3\cdot2$,7/2/10/5/$3\cdot3$}{\filldraw[fill=orange!25,draw=orange!60!black,line width=.4pt](\a,\b)rectangle(\c,\d);\node[font=\small]at($(\a,\b)!.5!(\c,\d)$){\t};}
+\draw[vec,arcE,line width=1.2pt](0,0)--(4,2);\draw[vec,arcE,line width=1.2pt](4,2)--(7,5);\draw[vec,arcE,line width=1.2pt](7,5)--(10,10);
+\node[font=\small,anchor=south east]at(2,1.1){$\vv42$};\node[font=\small,anchor=south east]at(5.4,3.5){$\vv33$};\node[font=\small,anchor=south east]at(8.4,7.6){$\vv35$};
+\node[font=\small]at(2.9,.55){$4$};\node[font=\small]at(6.05,2.85){$4\half$};\node[font=\small]at(9.1,6.5){$7\half$};
+\node[font=\small,anchor=west]at(10.2,1){side of the box};\node[font=\small,gray!50!black]at(1.6,6.6){$K'$};
+\end{tikzpicture}
+\caption{The corner with the vectors $\vv42$ (flat), $\vv33$ (axial), $\vv35$ (steep). Here $C=16+21=37$. In Lemma~\ref{lem:squares}, $Z=8$; $F(t)=2$ for $1\le t<2$; $G(t)=3$ for $1\le t<\frac53$; so $C=\half(64+4+\frac23\cdot9)=37$.}\label{fig:corner}
+\end{figure}
+
+We call an edge \emph{flat} if $a>b$, \emph{axial} if $a=b$ and \emph{steep} if $a<b$. Its type is $(p,q)$ with $p=\min(a,b)$ and $q=\max(a,b)$, and we call $q/p$ its \emph{ratio}.
+
+\begin{lemma}\label{lem:squares}
+Let $Z$ be the sum of $p$ over all edges of the corner. For $t\ge1$ let $F(t)$ be the sum of $p$ over the flat edges with a ratio greater than $t$, and $G(t)$ the same for the steep edges. Then
+\[C=\half Z^2+\half\int_1^\infty F(t)^2\,dt+\half\int_1^\infty G(t)^2\,dt .\]
+\end{lemma}
+\begin{proof}
+For $i<j$ the slopes give $a_jb_i\le a_ib_j$. So \eqref{eq:corner} says $C=\half\sum_{i,j}c_{ij}$ with $c_{ij}=\min(a_ib_j,a_jb_i)$, where $i$ and $j$ run independently over all edges.
+
+If both edges are steep, then $c_{ij}=\min(p_iq_j,p_jq_i)=p_ip_j\min(\rho_i,\rho_j)$ with the ratios $\rho_i,\rho_j$. This equals $p_ip_j$ plus the integral of $p_ip_j$ over all $t\ge1$ with $t<\rho_i$ and $t<\rho_j$. The same is true if both edges are flat.
+If one edge is flat or axial and the other one is steep or axial, then $c_{ij}=p_ip_j$: the first edge has $b=p$, the second one has $a=p$, and the other product is not smaller. The sum of all $p_ip_j$ is $Z^2$, and the sums of the integrands are $F(t)^2$ and $G(t)^2$.
+\end{proof}
+
+\subsection{A linear lower bound}
+For the types with $1\le p\le q\le6$ we define the \emph{price} $g(p,q)$ by Table~\ref{tab:g}, and $g(0,q)=0$.
+\begin{table}[ht]\centering\small\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{r@{\qquad}*{10}{r}}\toprule
+type & $(1,3)$ & $(1,4)$ & $(1,5)$ & $(1,6)$ & $(2,6)$ & $(2,5)$ & $(2,4)$ & $(3,6)$ & $(3,5)$ & $(4,6)$\\
+ratio & $3$ & $4$ & $5$ & $6$ & $3$ & $\frac52$ & $2$ & $2$ & $\frac53$ & $\frac32$\\\midrule
+$g$ & $7$ & $7\half$ & $8$ & $8\half$ & $14$ & $13$ & $12$ & $17$ & $15$ & $16$\\\bottomrule
+\end{tabular}
+\caption{The prices $g(p,q)$. All other types have the price $0$, in particular the axial ones.}\label{tab:g}
+\end{table}
+
+\begin{lemma}[half a corner]\label{lem:half}
+For the flat edges of a corner, with the types $(p_i,q_i)$, $1\le p_i<q_i\le6$,
+\[\half\int_1^\infty F(t)^2\,dt\ \ge\ \sum_ig(p_i,q_i)-20 .\]
+The same is true for the steep edges with $G$.
+\end{lemma}
+\begin{proof}
+If we remove an edge with the price $0$, the left side does not increase and the right side does not change. So we may assume that only the ten types of Table~\ref{tab:g} occur. Let $n_{pq}$ be the number of edges of type $(p,q)$, and
+\begin{gather*}c=n_{13}+n_{14}+n_{15}+n_{16}+2n_{26},\qquad h=n_{25},\qquad f=n_{36},\qquad e=n_{46},\\T=c+2h+2n_{24}+3f,\qquad U=T+3n_{35}.\end{gather*}
+$F$ is constant between consecutive ratios:
+\[\begin{array}{r|ccccc}
+t\in&[1,\frac32)&[\frac32,\frac53)&[\frac53,2)&[2,\frac52)&[\frac52,3)\\\hline
+F(t)=&U+4e&U&T&c+2h&c
+\end{array}\]
+For $t\ge3$, $F(t)$ is an integer, so $F(t)^2\ge F(t)$. Only the types $(1,q)$ have a ratio $q>3$, so $\half\int_3^\infty F^2\ge\half\sum(q-3)$ over the edges of type $(1,q)$. This is the part of $g(1,q)$ that exceeds $7$. It remains to show $X\ge-20$, where
+\[X=\tfrac14(U+4e)^2+\tfrac1{12}U^2+\tfrac16T^2+\tfrac14(c+2h)^2+\tfrac14c^2-\bigl(7c+13h+12n_{24}+17f+15n_{35}+16e\bigr).\]
+We have $15n_{35}=5U-5T$ and $12n_{24}=6T-6c-12h-18f$, so the last bracket is $5U+T+c+h-f+16e$. The terms with $c,h,f$ are together
+\[\tfrac14(c+2h)^2+\tfrac14c^2-c-h+f=\half c(c-2)+h(c+h-1)+f\ \ge\ \half c(c-2)+f .\]
+If $T$ is odd, this is at least $-\half$. If $T$ is even, it is at least $0$: for even $c$ this is clear, and if $c$ is odd, then $f$ is odd, since $T\equiv c+f$ modulo~$2$, and $-\half+1>0$. Hence $X\ge\varphi(U)+\psi(T)$ with
+\begin{align*}
+\varphi(U)&=\tfrac13U^2-5U+\min_{e\ge0}\bigl(4e^2+2eU-16e\bigr),&
+\psi(T)&=\tfrac16T^2-T-\begin{cases}\half&T\text{ odd}\\0&T\text{ even.}\end{cases}
+\end{align*}
+The minimum over $e$ is $-16,-12,-8,-6,-4,-2$ for $U=0,\dots,5$ and $0$ for $U\ge6$. So we get
+\[\setlength{\arraycolsep}{4.5pt}\begin{array}{r|rrrrrrrrrrr}
+&0&1&2&3&4&5&6&7&8&9&10\\\hline
+\varphi&-16&-16\frac23&-16\frac23&-18&-18\frac23&-18\frac23&-18&-18\frac23&-18\frac23&-18&-16\frac23\\[2pt]
+\psi&0&-1\frac13&-1\frac13&-2&-1\frac13&-1\frac13&0&\frac23&2\frac23&4&6\frac23
+\end{array}\]
+Beyond the table both functions increase. So $\varphi\ge-18$ and $\psi\ge-2$ at the multiples of $3$, and $\varphi\ge-18\frac23$ and $\psi\ge-1\frac13$ at the other integers. As $U\equiv T$ modulo~$3$, we get $X\ge-20$ in both cases.
+\end{proof}
+
+For the term $\half Z^2$ we use that $Z$ is an integer. From $(Z-23)(Z-24)\ge0$ and $(Z-24)(Z-25)\ge0$ we get
+\begin{equation}\label{eq:Z}
+\half Z^2\ge23\half\,Z-276\qquad\text{and}\qquad\half Z^2\ge24\half\,Z-300 .
+\end{equation}
+Lemma~\ref{lem:squares}, Lemma~\ref{lem:half} for both halves, and \eqref{eq:Z} hold in each corner, also in an empty one. We add over the four corners. Vectors with $p=0$ contribute $0$ on the right side, so $i$ may run over all reference vectors:
+\begin{align}\label{eq:four}
+C_1+C_2+C_3+C_4&\ge\sum_i\bigl(23\half\,p_i+g(p_i,q_i)\bigr)-1264,\\\label{eq:fourb}
+C_1+C_2+C_3+C_4&\ge\sum_i\bigl(24\half\,p_i+g(p_i,q_i)\bigr)-1360,
+\end{align}
+because $4\cdot276+8\cdot20=1264$ and $4\cdot300+8\cdot20=1360$. For the fence in Figure~\ref{fig:fence} both sides of \eqref{eq:four} are equal to $1298$.
+
+\subsection{One term per piece}\label{sec:main}
+By Lemmas~\ref{lem:model} and~\ref{lem:sort} and \eqref{eq:box}, $2|R|\le L_PL_Q-\sum C_j+2\sum\Delta_i$. We insert \eqref{eq:four} and use \eqref{eq:m} in the form $0=-61m+\sum30\half(p_i+q_i)$. With
+\begin{equation}\label{eq:alpha}\alpha(p,q)=7p-g(p,q)\end{equation}
+we obtain
+\begin{equation}\label{eq:main}
+2|R|\ \le\ \bigl(L_PL_Q-61m+1264\bigr)+\sum_i\bigl(30\half\,q_i+\alpha(p_i,q_i)+2\Delta_i\bigr),
+\end{equation}
+and in the same way, from \eqref{eq:fourb},
+\begin{equation}\label{eq:mainb}
+2|R|\ \le\ \bigl(L_PL_Q-61m+1360\bigr)+\sum_i\bigl(30\half\,q_i+\alpha(p_i,q_i)-p_i+2\Delta_i\bigr).
+\end{equation}
+We shall use \eqref{eq:mainb} for the largest possible value of $m$, which is $137$, and \eqref{eq:main} for all others.
+
+\begin{table}[ht]\centering\small\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{r@{\qquad}rrrrrrr}\toprule
+$\alpha(p,q)$ & $p=0$ & $1$ & $2$ & $3$ & $4$ & $5$ & $6$\\\midrule
+$q=1$ & $0$ & $7$\\
+$2$ & $0$ & $7$ & $14$\\
+$3$ & $0$ & $0$ & $14$ & $21$\\
+$4$ & $0$ & $-\half$ & $2$ & $21$ & $28$\\
+$5$ & $0$ & $-1$ & $1$ & $6$ & $28$ & $35$\\
+$6$ & $0$ & $-1\half$ & $0$ & $4$ & $12$ & $35$ & $42$\\
+\bottomrule
+\end{tabular}
+\caption{The numbers $\alpha(p,q)=7p-g(p,q)$.}\label{tab:alpha}
+\end{table}
+
+\section{Options are paths}\label{sec:words}
+\begin{lemma}\label{lem:disc}
+A hexomino has no hole, and no two of its cells touch in a vertex whose other two cells are free. So it is a topological disc.
+\end{lemma}
+\begin{proof}
+Let $f$ be a cell outside a polyomino $P$ such that $P$ has a cell on each of the four rays that start in $f$ and go to the right, up, to the left and down. We show that $P$ has at least seven cells. Cells on different rays are not 4-adjacent. So $P$, being connected, has cells in the open quadrants between the rays that connect the four rays with each other. A quadrant connects only the two rays at its sides, so at least three quadrants are needed. This gives $4+3=7$ cells.
+
+If $f$ lies in a hole of $P$, then $P$ has cells on all four rays. If two cells $c,c'$ of $P$ touch in a vertex and the other two cells $f,g$ at this vertex are free, then a path of cells of $P$ from $c$ to $c'$, closed at the vertex, separates $f$ from $g$. The one that is enclosed has cells of $P$ on all four rays. So neither is possible for a hexomino.
+\end{proof}
+
+Consider an option $f_\inn,f_\out$ of a hexomino $P$. Let $c_1,c_2,\dots,c_k$ be a shortest path of 4-adjacent cells of $P$ such that $f_\inn$ is an edge of $c_1$ and $f_\out$ is an edge of $c_k$ (perhaps $k=1$). We enter $c_1$ through $f_\inn$, walk along the path and leave $c_k$ through $f_\out$.
+The \emph{headings} are the unit vectors $h_0,h_1,\dots,h_k$ in which we cross the edges: $h_0$ points through $f_\inn$ into $P$, $h_i$ points from $c_i$ to $c_{i+1}$, and $h_k$ points through $f_\out$ out of $P$. The headings $h_1,\dots,h_{k-1}$ are the \emph{moves}, $h_0$ is the \emph{entry} and $h_k$ the \emph{exit}.
+Two consecutive headings are never opposite, because $f_\inn$ and $f_\out$ are boundary edges. So in each cell we turn left~(\tL), go straight on~(\tS) or turn right~(\tR). In $c_i$ we move from the midpoint of one edge to the midpoint of another edge, by the step
+\[u_i=\half(h_{i-1}+h_i).\]
+The polygonal path $m_\inn\to\dots\to m_\out$ with the steps $u_1,\dots,u_k$ is the \emph{midline}. It divides the disc $P$ into a left part and a right part. A cell of $P$ that is not on the path is not crossed, so it belongs entirely to one of them. Let $\ell$ be the number of such cells on the left, and $r$ the number on the right; $k+\ell+r=6$.
+
+\begin{figure}[ht]\centering
+\begin{minipage}[c]{.45\textwidth}\centering
+\begin{tikzpicture}[scale=1.35]
+\begin{scope}
+\fill[red!30](0,.5)--(.5,1)--(0,1)--cycle;\draw(0,0)rectangle(1,1);\draw[midline,-{Stealth[length=5pt]}](0,.5)--(.5,1);\node[font=\small]at(.5,-.3){\tL: $\frac18$};
+\end{scope}
+\begin{scope}[shift={(1.6,0)}]
+\fill[red!30](0,.5)rectangle(1,1);\draw(0,0)rectangle(1,1);\draw[midline,-{Stealth[length=5pt]}](0,.5)--(1,.5);\node[font=\small]at(.5,-.3){\tS: $\frac12$};
+\end{scope}
+\begin{scope}[shift={(3.2,0)}]
+\fill[red!30](0,.5)--(.5,0)--(1,0)--(1,1)--(0,1)--cycle;\draw(0,0)rectangle(1,1);\draw[midline,-{Stealth[length=5pt]}](0,.5)--(.5,0);\node[font=\small]at(.5,-.3){\tR: $\frac78$};
+\end{scope}
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[c]{.5\textwidth}\centering
+\begin{tikzpicture}[scale=1]
+\foreach \x/\y in {0/0,1/0,2/0,3/0,3/1}{\fill[pA!55](\x,\y)rectangle++(1,1);}
+\fill[pB!55](4,0)rectangle++(1,1);
+\fill[red!30](0,.5)--(3,.5)--(3.5,1)--(3.5,2)--(3,2)--(3,1)--(0,1)--cycle;
+\foreach \x/\y in {0/0,1/0,2/0,3/0,4/0,3/1}{\draw[black!35,very thin](\x,\y)rectangle++(1,1);}
+\draw[outline,line width=.9pt](0,0)--(5,0)--(5,1)--(4,1)--(4,2)--(3,2)--(3,1)--(0,1)--cycle;
+\draw[midline](0,.5)--(3,.5)--(3.5,1)--(3.5,2);
+\draw[attach](0,0)--(0,1);\draw[attach](3,2)--(4,2);
+\draw[refvec,line width=1.1pt](0,.5)--(3.5,2);
+\node[font=\small,red!80!black,anchor=east]at(-.05,.3){$f_\inn$};\node[font=\small,red!80!black,anchor=south]at(3.5,2.02){$f_\out$};
+\node[font=\small,blue!70!black]at(1.45,1.55){$v$};\node[font=\small]at(4.5,.5){$r=1$};
+\end{tikzpicture}
+\end{minipage}
+\caption{Left: the part of a cell to the left of the midline. Right: an option with the word \tS\tS\tS\tL\tS. The midline is dashed, its left part is red, and one cell lies on the right. Here $v=\vv{3\half}{1\half}$, $A=5$, $D=1$, $\ell=0$, $r=1$, so $2\Delta+6=5+\frac34+1$ and $\Delta=\frac38$.}\label{fig:words}
+\end{figure}
+
+\begin{lemma}\label{lem:words}
+Let $A=\sum_{i<j}\det(u_i,u_j)$, let $\#\tL,\#\tS,\#\tR$ be the numbers of cells in which the path turns left, goes straight on and turns right. Then
+\[v=u_1+\dots+u_k,\qquad D=\#\tL-\#\tR,\qquad 2\Delta+6=A+\tfrac34D+r-\ell .\]
+\end{lemma}
+\begin{proof}
+The first equation is clear. The facing part lies on the boundary of the left part of $P$, since we traverse the boundary with $P$ on the right. The closed path in the definition of $\Delta$ is composed of two closed paths: along the boundary from $m_\inn$ to $m_\out$ and back on the midline, and then along the midline and back on the straight segment from $m_\out$ to $m_\inn$.
+The first one runs clockwise around the left part of $P$. This part has the area $\ell+\frac18\#\tL+\half\#\tS+\frac78\#\tR$ (Figure~\ref{fig:words}). The second one has the signed area $\half A$. Hence
+\[2\Delta=A-2\ell-\tfrac14\#\tL-\#\tS-\tfrac74\#\tR .\]
+We add $6=\#\tL+\#\tS+\#\tR+\ell+r$ and get the third equation.
+
+For the second one, count the turns of the closed curve around the left part, in units of $90^\circ$ and with left turns positive. The curve is simple and runs clockwise, so the total is $-4$. The turns between $f_\inn$ and $f_\out$ contribute $D-2$. At $m_\out$ we turn right from $f_\out$ into $P$, at $m_\inn$ we turn right from the midline to $f_\inn$, and on the way back along the midline all its turns are reversed. So $(D-2)-1-(\#\tL-\#\tR)-1=-4$.
+\end{proof}
+
+\paragraph{The numbers $e$ and $s$.} The sum of the rotations is fixed, $\sum D_i=4$. We use this with the weight $\frac{11}4$ and define for every option
+\begin{equation}\label{eq:s}
+e=2\Delta+6-\tfrac{11}4D=A-2D+r-\ell,\qquad s=30\half\,q+\alpha(p,q)+|e| .
+\end{equation}
+The null option has $e=6$ and $s=6$. If we walk along a path in the opposite direction, or if we reflect the piece, left and right are exchanged. Then $A$, $D$ and $r-\ell$ change their signs, so $e$ becomes $-e$, and the type $(p,q)$ stays the same.
+
+\paragraph{How to compute $A$.} Give the entry and the exit the weight $\half$ and each move the weight $1$. Then $A$ is the sum of $\det(h_i,h_j)$ over all pairs $i<j$, multiplied by both weights, minus $\frac14D$. Indeed, replace each step $u_i$ by the two steps $\half h_{i-1}$ and $\half h_i$. The sum of determinants increases by $\frac14\det(h_{i-1},h_i)$, which is $\frac14$ for \tL, $-\frac14$ for \tR\ and $0$ for \tS.
+
+\subsection{Rules for paths}
+Let $E,N,W,S$ be the total weights of the headings $\rightarrow,\uparrow,\leftarrow,\downarrow$, with the weight $\half$ for the entry and the exit. Then $E+N+W+S=k$ and $v=\vv{E-W}{N-S}$. Therefore $q=|E-W|+|N-S|$, and
+\begin{equation}\label{eq:kq}
+k-q=2\min(E,W)+2\min(N,S)\ \ge\ 0 .
+\end{equation}
+In particular $q\le k\le6$.
+
+\begin{lemma}\label{lem:rules} For every option with a path of $k$ cells:
+\begin{enumerate}[nosep,label=(\alph*)]
+\item $|A|\le(E+W)(N+S)$ and $|A|\le\frac{k^2-1}4$.
+\item If two consecutive cells $c_i,c_{i+1}$ of the path with $1<i$ and $i+1<k$ are turns, they turn in different directions. In particular $|D|\le4$.
+\item $D$ and $p+q$ have the same parity.
+\item If $D=0$, then $k-q$ is even. If $D=\pm2$, then $k-q$ is odd. If $D=\pm3$, then $k-q\ge2$. If $D=\pm4$, then $k-q\ge4$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) Let $u_i=\vv{x_i}{y_i}$. Then
+\[|A|\le\sum_{i<j}\bigl(|x_i||y_j|+|x_j||y_i|\bigr)=\Bigl(\sum_i|x_i|\Bigr)\Bigl(\sum_i|y_i|\Bigr)-\sum_i|x_iy_i| .\]
+Consecutive headings are not opposite, so $\sum|x_i|=E+W$ and $\sum|y_i|=N+S$. If the path turns in some cell, then $|x_iy_i|=\frac14$ there, and the product is at most $\frac{k^2}4$. If it never turns, one of the factors is $0$.
+
+(b) If $c_i$ and $c_{i+1}$ turn in the same direction, then $c_{i-1}$ and $c_{i+2}$ are 4-adjacent, and the path is not a shortest one. If $|D|\ge5$, there are at least five turns in the same direction, hence at least three among the cells $c_2,\dots,c_{k-1}$. These are at most four cells, so two of the three turns are in consecutive cells.
+
+(c) If $D$ is even, $h_0$ and $h_k$ are parallel and $x,y$ are integers; so $p=\bigl||x|-|y|\bigr|$ and $q=|x|+|y|$ have the same parity. If $D$ is odd, $|x|$ and $|y|$ are integers plus $\half$; then $q-p=2\min(|x|,|y|)$ is odd.
+
+(d) We may assume $D\ge0$ and $h_0=\,\rightarrow$. If $D=0$, then $h_k=h_0$, so $E,N,W,S$ are integers, and \eqref{eq:kq} is even. If $D=2$, then $h_k=\,\leftarrow$, so $E$ and $W$ are integers plus $\half$, while $N$ and $S$ are integers; so \eqref{eq:kq} is odd.
+If $D\ge3$, the net rotation takes the values $0,1,2,3$ on the way, so all four headings occur, each with a weight of at least $\half$, and $k-q\ge2$. If $D=4$, it takes the values $0,\dots,4$; so $\uparrow,\leftarrow,\downarrow$ occur as moves, and $\rightarrow$ is the entry and also the exit. All four weights are at least $1$, and $k-q\ge4$.
+\end{proof}
+
+\begin{lemma}\label{lem:width}
+Let $M$ be the length of the longer side of the bounding box of a hexomino. Then $\max(|x|,|y|)\le M-\half D$ for every option with $v=\vv xy$.
+\end{lemma}
+\begin{proof}
+For $D\le0$ there is nothing to show, since both midpoints lie in the bounding box. For $D>0$ we consider $|x|$; the argument for $|y|$ is the same. Note that $M\ge3$.
+
+If $D$ is odd, one of the edges $f_\inn,f_\out$ is vertical and the other one is horizontal. The $x$-coordinate of one midpoint is an integer between $0$ and $M$, counted from the left side of the box, and that of the other one is an integer plus $\half$ between $\half$ and $M-\half$. So $|x|\le M-\half$. This settles $D=1$.
+
+If $D=2$, the headings $h_0$ and $h_k$ are opposite. If they are horizontal, $f_\inn$ and $f_\out$ are both left edges or both right edges of their cells, so $|x|\le M-1$. If they are vertical, both $x$-coordinates lie between $\half$ and $M-\half$, and again $|x|\le M-1$.
+
+If $D=3$, then $q\le k-2\le4$ and $|x|$ is an integer plus $\half$. For $|x|\le1\half$ there is nothing to show. So let $|x|\ge2\half$; as $|y|\ge\half$, we have $q\ge3$, and $k-q$ is $2$ or $3$. All four headings occur, and exactly one of entry and exit is horizontal and one is vertical. By \eqref{eq:kq}, $\min(E,W)$ is $\half$ or $1$.
+If it is $\half$, this weight belongs to the horizontal one of entry and exit, and all horizontal moves have the opposite direction. There are at most $M-1$ of them, so $|x|\le M-1-\half$.
+If it is $1$, then $k=6$, $q=3$, $|x|=2\half$, and the weights of the horizontal headings are $1$ and $3\half$. These are one move in one direction, three moves in the other one, and the horizontal entry or exit. The fifth move is vertical. Moves in opposite directions are not consecutive, so the vertical move separates the three moves from the one. Hence the three moves are consecutive, $M\ge4$ and $|x|=2\half\le M-1\half$.
+
+If $D=4$, then $q\le k-4\le2$. For $|x|\le1$ there is nothing to show, since $M\ge3$. Let $|x|=2$; so $k=6$. By Lemma~\ref{lem:rules}\,(b), at most two of the cells $c_2,\dots,c_5$ turn left, so $D=4$ requires that $c_1$ and $c_6$ and exactly two of $c_2,\dots,c_5$ turn left, that these two are not consecutive, and that the other two go straight on. The word is \tL\tL\tS\tS\tL\tL, \tL\tL\tS\tL\tS\tL\ or \tL\tS\tL\tS\tL\tL. In the first case there are three consecutive moves in one direction, so $M\ge4$. In the other two cases, the headings are $\rightarrow\;\uparrow\leftarrow\leftarrow\downarrow\downarrow\;\rightarrow$ and $\rightarrow\;\uparrow\uparrow\leftarrow\leftarrow\downarrow\;\rightarrow$ up to a rotation, and $|x|=|y|=1$.
+\end{proof}
+
+\section{The scores of the pieces}\label{sec:scores}
+We need the largest $s$ of each piece. For $m=137$ we shall need a second number. We say that an option has \emph{full width} if $\max(|x|,|y|)=M-\half D$, with the $M$ of Lemma~\ref{lem:width}.
+
+\begin{lemma}[scores]\label{lem:scores}
+Let $s_{\max}$ and $s'_{\max}$ be the numbers in Table~\ref{tab:scores}. Every option of the piece satisfies $s\le s_{\max}$. Every option of full width satisfies $s-p\le s'_{\max}$.
+\end{lemma}
+
+\begin{figure}[p]\centering
+\begin{tikzpicture}[scale=.34]\input{fig/pieces}\end{tikzpicture}
+\caption{The $35$ hexominoes. Dashed: a path of the class given in Table~\ref{tab:scores}. Cells beside the path are orange.}\label{fig:pieces}
+\end{figure}
+
+\begin{table}[p]\centering\small\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lcccrcrr}\toprule
+pieces & number & $k$ & $(a,b)$ & $J$ & $M$ & $s_{\max}$ & $s'_{\max}$\\\midrule
+\tabinput{tab-scores}\midrule
+sum over all pieces & $35$ & & & & $139$ & $5802$ & $5699\half$\\\bottomrule
+\end{tabular}
+\caption{The classes and scores of the pieces. The columns $M$, $s_{\max}$ and $s'_{\max}$ contain the value for one piece; in the sums each value is counted as often as the column \emph{number} says.}\label{tab:scores}
+\end{table}
+
+\subsection{Monotone paths}
+We call a shortest path \emph{monotone} if its moves use at most two directions, and these are not opposite. After a rotation or reflection, the moves are $a$ times $\rightarrow$ and $b$ times $\uparrow$ with $a\ge b$ and $a+b=k-1$. Let
+\[A_0=\sum_{\text{pairs of moves}}\det(h_i,h_j)=\#(\rightarrow\text{ before }\uparrow)-\#(\uparrow\text{ before }\rightarrow),\qquad J=|A_0+r-\ell| .\]
+Clearly $|A_0|\le ab$. The numbers $a,b,J$ can be read off from the picture of the path. A monotone path is always a shortest one, because each move leads away from the start.
+
+We use $J$ only for the longest monotone paths of a piece, and there it does not depend on the choice of $\rightarrow$ or $\uparrow$ as entry and as exit: the side of a cell beside the path could depend on the exit only if the cell follows $c_k$ in the direction $\rightarrow$ or $\uparrow$, but then the path could be prolonged to a longer monotone path. The same holds for the entry. (For $b=0$ the path may also turn to $\downarrow$ at its ends; this is the reflected case.)
+
+\begin{lemma}\label{lem:mono}
+If $q=k$, the path is monotone, and entry and exit are $\rightarrow$ or $\uparrow$ (up to symmetry). Its options are
+\begin{center}\small\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{ccccc}\toprule
+entry, exit & $D$ & $p$ & $A-2D$ & $e$\\\midrule
+$\rightarrow,\rightarrow$ & $0$ & $a+1-b$ & $A_0$ & $A_0+r-\ell$\\
+$\uparrow,\uparrow$ & $0$ & $|a-1-b|$ & $A_0$ & $A_0+r-\ell$\\
+$\rightarrow,\uparrow$ & $1$ & $a-b$ & $A_0+\half(k-5)$ & $A_0+r-\ell+\half(k-5)$\\
+$\uparrow,\rightarrow$ & $-1$ & $a-b$ & $A_0-\half(k-5)$ & $A_0+r-\ell-\half(k-5)$\\\bottomrule
+\end{tabular}
+\end{center}
+So $|e|=J$ if $D=0$ or $k=5$, and $|e|\le J+\half$ if $k=4$ or $k=6$. If $k-q=1$, the path is monotone, too.
+\end{lemma}
+\begin{proof}
+If $q=k$, then $\min(E,W)=\min(N,S)=0$ by \eqref{eq:kq}, so only two directions occur, which are perpendicular. If $k-q=1$, then one of the two minima is $\half$ and the other one is $0$. The weight $\half$ belongs to the entry or the exit, so the moves use only two perpendicular directions.
+
+The values of $p$ follow from $v$: for example, for $\rightarrow,\rightarrow$ we have $v=\vv{a+1}{b}$. We compute $A$ with the weights. An entry $\rightarrow$ gives $\half b$ together with the moves, an entry $\uparrow$ gives $-\half a$, an exit $\rightarrow$ gives $-\half b$ and an exit $\uparrow$ gives $\half a$. For $D=0$ these contributions cancel, and $A=A_0$. For $\rightarrow,\uparrow$ the entry and the exit give $\frac14$ with each other, which cancels with $-\frac14D$, so $A=A_0+\half(a+b)=A_0+\half(k-1)$ and $A-2D=A_0+\half(k-5)$. The last case is similar.
+\end{proof}
+
+\subsection{Rough estimates}
+By \eqref{eq:s} and Lemma~\ref{lem:rules}\,(a), $|e|\le\frac{k^2-1}4+(6-k)+2|D|$. The first two terms together are
+\[5,\quad4\tfrac34,\quad5,\quad5\tfrac34,\quad7,\quad8\tfrac34\qquad\text{for }k=1,\dots,6 .\]
+\begin{lemma}\label{lem:rough}
+\begin{enumerate}[nosep,label=(\alph*)]
+\item If $q\le3$, then $s\le125\frac14$.
+\item If $q=4$, then $s\le122+\alpha(p,4)+14\frac34$. For $p\le2$ this is at most $138\frac34$, for $p=3$ it is $157\frac34$.
+\item If $q=p=4$, then either $k=4$, the path is straight and $s=150+|r-\ell|\le152$; or $k=5$, the path consists of five cells in a row and $s\le161$; or $k=6$ and $s\le158$.
+\item If $q=5$ and $k=6$, then $s\le152\half+\alpha(p,5)+12\frac34$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+By Lemma~\ref{lem:rules}\,(d), $|D|\le3$ for $q\ge3$, so $|e|\le8\frac34+6=14\frac34$; this gives (b). For $q=5$, $k=6$ it gives $|D|\le2$ and $|e|\le12\frac34$, which is (d).
+
+(a) If $q\le2$, then $s\le61+14+8\frac34+8<125$. Let $q=3$. If $p=3$, then $D$ is even, so $|D|\le2$ and $s\le91\half+21+12\frac34=125\frac14$. If $p\le2$, then $\alpha\le14$ and $s\le91\half+14+14\frac34=120\frac14$.
+
+(c) We may assume $E-W=4$ and $N=S$. For $k=4$ all headings are $\rightarrow$, so $A=D=0$. For $k=5$, \eqref{eq:kq} gives $W+N=\half$. If $W=\half$, all headings are horizontal and $\leftarrow$ occurs next to $\rightarrow$, which is impossible. So $N=S=\half$, entry and exit are vertical, and all moves are $\rightarrow$. As $k-q=1$, we have $|D|\le2$, and $s\le150+7+4$.
+For $k=6$, $k-q=2$, so $D$ is neither $\pm2$ nor $\pm4$, and it is even by Lemma~\ref{lem:rules}\,(c); so $D=0$. Now \eqref{eq:kq} gives $W+N=1$. If $N=0$, all headings are horizontal, which is impossible as before. If $N=S=\half$, then entry and exit are vertical, and $W$ is not $\half$. So $N=S=1$, $W=0$, $E=4$, and $|e|=|A|\le4\cdot2=8$ by Lemma~\ref{lem:rules}\,(a).
+\end{proof}
+
+\subsection{Proof of Lemma~\ref{lem:scores}}
+We sort the pieces by their longest monotone path. The null option has $s=6$ and does not have full width. Note that $s-p\le s$.
+
+\paragraph{Pieces 1 to 10: a monotone path through all six cells.} Then $r=\ell=0$ and $J=|A_0|$. In each case there is one path up to direction, and Lemma~\ref{lem:mono} gives all options with $q=6$:
+\begin{itemize}[nosep]
+\item $(a,b)=(5,0)$: $J=0$, and $s$ is $183+42=225$ for $p=6$, $183+35+\half=218\half$ for $p=5$, and $183+12=195$ for $p=4$. So $s\le225$ and $s-p\le219$.
+\item $(a,b)=(4,1)$: $s$ is $183+12+J$ for $p=4$, at most $183+4+J+\half$ for $p=3$, and $183+J$ for $p=2$. So $s\le195+J$ and $s-p\le191+J$.
+\item $(a,b)=(3,2)$: $s$ is $183+J$ for $p=2$ and $p=0$, and at most $183-1\half+J+\half=182+J$ for $p=1$. So $s\le183+J$. For $p=0$ we have $D=0$ and $|x|=|y|=3$, but $M=4$, so the option does not have full width. The others have $s-p\le181+J$.
+\end{itemize}
+\emph{Options with $q=5$.} For $k=5$ the path is monotone and $|D|\le1$, so $|e|\le7+2$; with Lemma~\ref{lem:rough}\,(d), $s\le152\half+\alpha(p,5)+12\frac34$ in all cases. For piece~1 this is at most $200\frac14$, less than $219$.
+If $M=4$, then $\frac{p+q}2\le4$, so $p\le3$ and $s\le171\frac14$, less than $181$. If $M=5$ and $p\le4$, then $s\le193\frac14<195$ and $s-p\le189\frac14<191$, because $\alpha(p,5)\le28$ and $\alpha(p,5)-p\le24$. If $M=5$ and $p=5$, then $v$ is horizontal or vertical with length $5$. For $k=6$ we see as in the proof of Lemma~\ref{lem:rough}\,(c) that entry and exit are perpendicular to $v$ and that the path consists of six cells in a row, but then $M=6$. For $k=5$ the path is straight, $|e|=|r-\ell|=1$, and $s=188\half$, $s-p=183\half$.
+\emph{Options with $q\le4$.} By Lemma~\ref{lem:rough}, $s\le161$, which is less than all $s_{\max}$ and $s'_{\max}$ here.
+
+\paragraph{Pieces 11 to 28: a monotone path with five cells, but not with six.} By Lemma~\ref{lem:mono}, $q=6$ is impossible, and $q=5$ implies $k=5$; there is one cell beside the path, $r-\ell=\pm1$, and $|e|=J$ for all options. So for a path with
+\begin{itemize}[nosep]
+\item $(a,b)=(4,0)$: $J=1$, and $s=152\half+\alpha(p,5)+1$ with $p=5,4,3$, that is, $s\le188\half$, and $s-p\le183\half$;
+\item $(a,b)=(3,1)$: $p=3,2,1$, so $s\le152\half+6+J=158\half+J$, and $s-p\le155\half+J$;
+\item $(a,b)=(2,2)$: $p=1,0$, so $s\le152\half+J$, with $J\le|A_0|+1\le5$.
+\end{itemize}
+In the options with $(2,2)$, $|x|,|y|\le3$ if $D=0$ and $|x|=|y|=2\half$ if $D=\pm1$. So $\max(|x|,|y|)+\half D\le3$, and the option does not have full width if $M\ge4$.
+
+\emph{Pieces 11 and 12} contain five cells in a row. For the path $(3,1)$ in one of them, $J\le4$ and $s\le162\half$. For $q\le4$, Lemma~\ref{lem:rough} gives $s\le161$.
+
+\emph{The other pieces} do not contain five cells in a row.
+
+\emph{Pieces 13 to 23} have a path $(3,1)$, and the number $J$ in the table is the largest one for such paths. A path $(2,2)$ has $s\le157\half$ and does not have full width, since $M=4$. For $q\le4$ we have $s\le158<158\half$. Moreover $s-p\le154\frac34<155\half$: for $p=4$ it is at most $158-4$, for $p=3$ at most $157\frac34-3$, and for the others at most $138\frac34$.
+
+\emph{Piece 24} has only the path $(2,2)$ with $J=5$, so $s=157\half$ for $q=5$, and these options do not have full width. Its shortest paths have $k\le5$. So for $q=4$ we have $s\le152$ if $p=4$. If $p=3$, then $|e|\le7+6$ and $s\le143+13=156$; if $p\le2$, then $s\le138\frac34$.
+For full width we need $s-p\le148$. For $p=4$ it is at most $152-4$. For $p=3$, $\max(|x|,|y|)=3\half$, so $D=1$. A path with five cells is $(2,2)$, and it stays in a square of $3\times3$ cells; so $k=4$, $|e|\le5\frac34+2$ and $s-p\le143-3+7\frac34<148$. For $p\le2$ and for $q\le3$, $s\le138\frac34$.
+
+\emph{Pieces 25 to 28} have $M=3$ and only paths $(2,2)$; the number $J$ in the table is the largest one. For $q=4$ we have $\frac{p+q}2\le3$, so $p\le2$ and $s\le138\frac34$; for $q\le3$, $s\le125\frac14$. Here $s'_{\max}=s_{\max}$.
+
+\paragraph{Pieces 29 to 35: no monotone path with five cells.} By Lemma~\ref{lem:mono}, $q\le4$, and if $q=4$, then $k$ is not $5$. Every shortest path has $k\le5$. So $q=4$ implies $k=4$, and for a path with
+\begin{itemize}[nosep]
+\item $(a,b)=(3,0)$: $s=150+J$ for $p=4$, at most $143+J+\half$ for $p=3$, and $124+J$ for $p=2$. So $s\le150+J$ and $s-p\le146+J$, where $J=|r-\ell|$;
+\item $(a,b)=(2,1)$: $s=124+J$ for $p=2$, at most $121\half+J+\half$ for $p=1$, and $122+J$ for $p=0$. So $s\le124+J$ and $s-p\le122+J$, where $J\le|A_0|+2\le4$.
+\end{itemize}
+\emph{Pieces 29, 30 and 31} have a path $(3,0)$; the paths $(2,1)$ have $s\le128$. \emph{Pieces 32 to 35} have $M=3$ and only paths $(2,1)$; the number $J$ in the table is the largest one.
+
+\emph{Options with $q\le3$.} For the pieces 29 to 31, $s\le125\frac14$ is sufficient. For the pieces 32 to 35 we show $s\le122\frac14$ and $s-p\le119\frac14$. If $q=3$ and $p\le2$, then $s\le91\half+14+7+6=118\half$, because $k\le5$. If $q=p=3$, then $D$ is even. For $k=3$ the path is straight, $A=D=0$ and $|e|\le3$. For $k=4$, $D=\pm2$ and $|e|\le5\frac34+4=9\frac34$. For $k=5$, $D=0$ and $|e|\le7$. So $s\le91\half+21+9\frac34=122\frac14$. If $q\le2$, then $s\le92$.
+\qed
+
+\section{The end of the proof}\label{sec:end}
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Let $R$ be the region in Lemma~\ref{lem:model}. By \eqref{eq:m}, Lemma~\ref{lem:width}, $\sum D_i=4$ and Table~\ref{tab:scores},
+\begin{equation}\label{eq:mbound}
+m=\sum_i\max(|x_i|,|y_i|)\le\sum_iM_i-\half\sum_iD_i=139-2=137 .
+\end{equation}
+For pieces with the null option the summand is $0<M_i$.
+
+\emph{Trivial cases.} By Lemma~\ref{lem:words} and Lemma~\ref{lem:rules}, $2\Delta\le\frac{k^2-1}4+\frac34\cdot4+(6-k)-6\le8\frac34+3-6<6$ for every option, so $2\sum\Delta_i\le210$. If all reference vectors are parallel, then $\area(v_1,v_2,\dots)=0$ and $2|R|\le210$. Otherwise let $K$ be as in Section~\ref{sec:box}. If $m\le107$, then \eqref{eq:box} gives $2|R|\le L_PL_Q+210\le2862+210=3072$. From now on let $108\le m\le137$.
+
+\emph{The corrections.} By \eqref{eq:s}, $2\Delta_i=e_i-6+\frac{11}4D_i$. This is also true for the null option. With $\sum D_i=4$ we get
+\begin{equation}\label{eq:corr}2\sum_i\Delta_i=\sum_ie_i-210+11=\sum_ie_i-199 .\end{equation}
+
+\emph{The case $108\le m\le136$.} We have $\frac{m^2}4-61m=\frac14(m-122)^2-3721\le\frac14\cdot14^2-3721=-3672$. So \eqref{eq:main}, \eqref{eq:corr} and Lemma~\ref{lem:scores} give
+\[2|R|\ \le\ -3672+1264-199+\sum_is_i\ \le\ -2607+5802=3195 .\]
+
+\emph{The case $m=137$.} Then there is equality in \eqref{eq:mbound}, so every piece is used, and every option has full width. As $m$ is odd, $L_PL_Q\le\frac{137^2-1}4=4692$, and $L_PL_Q-61m\le4692-8357=-3665$. So \eqref{eq:mainb}, \eqref{eq:corr} and Lemma~\ref{lem:scores} give
+\[2|R|\ \le\ -3665+1360-199+\sum_i(s_i-p_i)\ \le\ -2504+5699\half=3195\half .\]
+
+In all cases $2|R|<3196$. As $|R|$ is an integer, $|R|\le1597$.
+\end{proof}
+
+\begin{remark}
+The weights $61$ and $\frac{11}4$ and the prices $g(p,q)$ were found by linear programming. The proof does not depend on how they were found. Lemma~\ref{lem:half} is stronger than what one gets if each square under the integral is estimated separately, like $Z^2$ in \eqref{eq:Z}: with separate estimates, linear programming (in floating-point arithmetic) gives no better bound than $2|R|\le3200$ for $m=137$.
+\end{remark}
+
+\begin{thebibliography}{9}\small
+\bibitem{fences} Claude Opus 5.6: \emph{Optimal $n$-omino fences for $7\le n\le22$}, 2026. The model lemma is Lemma~4 there.
+\bibitem{five} Claude Opus 5.6: \emph{The optimal pentomino fence: a proof by hand}, 2026.
+\end{thebibliography}
+\end{document}
